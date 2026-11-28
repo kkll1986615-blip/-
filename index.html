@@ -10410,6 +10410,42 @@ function renderPlayerStatsDirect(){
  put(h=>h.includes('الهدافين'),'⚽ الهدافين — من الكشوفات (أفضل 3)',scorerRows,'لا توجد أهداف مسجلة في كشوفات هذه البطولة.');
  put(h=>h.includes('أفضل لاعب')||h.includes('أكثر لاعب'),'⭐ أكثر اللاعبين حصولًا على أفضل لاعب — من الكشوفات',bestRows,'لا توجد اختيارات لأفضل لاعب مسجلة في كشوفات هذه البطولة.');
 }
+function matchSheetDateTimeValue(dateValue,timeValue){
+  const western=value=>S(value).replace(/[٠-٩۰-۹]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)>=0?'٠١٢٣٤٥٦٧٨٩'.indexOf(d):'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const dateText=western(dateValue),timeText=western(timeValue||'');
+  if(!dateText)return 0;
+  let year=0,month=0,day=0;
+  let found=dateText.match(/(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})/);
+  if(found){year=Number(found[1]);month=Number(found[2]);day=Number(found[3]);}
+  else{
+    found=dateText.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+    if(found){day=Number(found[1]);month=Number(found[2]);year=Number(found[3]);}
+  }
+  if(!year){
+    const native=Date.parse(dateText);
+    return Number.isFinite(native)?native:0;
+  }
+  let hour=0,minute=0;
+  const combinedTime=timeText||((dateText.match(/\d{1,2}:\d{2}(?:\s*(?:ص|م|صباحاً|مساءً|am|pm))?/i)||[])[0]||'');
+  const tm=combinedTime.match(/(\d{1,2})[:.](\d{2})/);
+  if(tm){hour=Number(tm[1]);minute=Number(tm[2]);}
+  const isPM=/(?:م|مساء|pm)/i.test(combinedTime),isAM=/(?:ص|صباح|am)/i.test(combinedTime);
+  if(isPM&&hour<12)hour+=12;
+  if(isAM&&hour===12)hour=0;
+  if(month<1||month>12||day<1||day>31||hour>23||minute>59)return 0;
+  const date=new Date(year,month-1,day,hour,minute,0,0);
+  if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return 0;
+  return date.getTime();
+}
+function refereeDisplayName(value){
+  const rawValue=value&&typeof value==='object'?value:{id:value};
+  const id=S(rawValue.id??rawValue.refereeId??rawValue.refereeID??rawValue.value??'');
+  const embedded=S(rawValue.name??rawValue.refereeName??rawValue.fullName??'');
+  let list=A(DB().referees);
+  try{const stored=JSON.parse(localStorage.getItem('manar_referees_v1')||'[]');if(Array.isArray(stored))list=list.concat(stored);}catch(e){}
+  const found=list.find(r=>S(r?.id)===id||S(r?.name)===id||S(r?.name)===embedded);
+  return S(found?.name)||embedded||id;
+}
 function renderSheetsDirect(){
   const box=document.getElementById('ksReportsList');
   const sel=document.getElementById('ksTournament');
@@ -10426,28 +10462,25 @@ function renderSheetsDirect(){
     const status=S(m?.status).toLowerCase();
     return ['finished','complete','completed','played','ended','منتهية','انتهت','مكتملة','مكتمل'].includes(status);
   };
-  // اعرض فقط المباريات المنتهية التي لها كشف محفوظ، وبترتيب تاريخ المباراة الأحدث أولاً.
-  const list=allSheetsForDisplay()
-    .filter(sh=>{
-      if(!window.__manarKashofatBelongsStrict(sh,tid))return false;
-      const mid=S(sh.matchId??sh.matchID??sh.fixtureId);
-      return !!mid&&isFinishedMatch(matchById.get(mid));
-    })
-    .sort((a,b)=>{
-      const ma=matchById.get(S(a.matchId??a.matchID??a.fixtureId))||{};
-      const mb=matchById.get(S(b.matchId??b.matchID??b.fixtureId))||{};
-      const da=Date.parse(S(ma.date||a.date)),db=Date.parse(S(mb.date||b.date));
-      return (Number.isFinite(db)?db:0)-(Number.isFinite(da)?da:0);
-    });
+  // الترتيب بحسب تاريخ المباراة ووقتها، مع دعم YYYY-MM-DD وDD-MM-YYYY وصيغ / و .
+  const list=allSheetsForDisplay().map((sh,index)=>{
+    const id=S(sh.matchId??sh.matchID??sh.fixtureId);
+    const m=matchById.get(id)||{};
+    const date=S(m.date||m.matchDate||sh.date||sh.matchDate||'');
+    const time=S(m.time||m.matchTime||sh.time||sh.matchTime||'');
+    const dateTime=matchSheetDateTimeValue(date,time);
+    return {sh,m,id,index,date,time,dateTime};
+  }).filter(item=>item.id&&window.__manarKashofatBelongsStrict(item.sh,tid)&&isFinishedMatch(item.m))
+    .sort((a,b)=>b.dateTime-a.dateTime||b.index-a.index);
   if(!list.length){
     box.innerHTML='<div class="ks-finished-empty"><span>📋</span><b>لا توجد مباريات منتهية بكشوفات مدخلة في هذه البطولة</b><small>اختر بطولة أخرى أو تحقق من إدخال كشوفات المباريات المنتهية.</small></div>';
     return;
   }
   const tournamentLabel=S(selectedTournament?.name||'البطولة');
-  box.innerHTML='<div class="ks-finished-summary"><div><span>🏆</span><div><b>'+esc(tournamentLabel)+'</b><small>المباريات المنتهية التي تم إدخال كشوفاتها</small></div></div><strong>'+list.length+' <small>كشف</small></strong></div>';
+  box.innerHTML='<div class="ks-finished-summary"><div><span>🏆</span><div><b>'+esc(tournamentLabel)+'</b><small>الكشوفات المدخلة مرتبة من الأحدث إلى الأقدم — اضغط على المباراة لإظهار التفاصيل</small></div></div><strong>'+list.length+' <small>كشف</small></strong></div>';
   const can=(()=>{try{return (typeof window.hasPermission==='function'&&window.hasPermission('matchSheets'))||document.body.classList.contains('admin')||document.body.classList.contains('editor')}catch(e){return document.body.classList.contains('admin')||document.body.classList.contains('editor')}})();
-  box.innerHTML=list.map(sh=>{
-    const m=A(DB().matches).find(x=>S(x.id)===S(sh.matchId))||{};
+  box.insertAdjacentHTML('beforeend',list.map(item=>{
+    const sh=item.sh,m=item.m;
     // خذ اسم الفريق وهدفه من ترتيب الكشف نفسه؛ لا تربط نقاط الكشف بفريق من ترتيب مختلف في سجل المباراة.
     const homeRef=sheetSideRef(sh,m,'home');
     const awayRef=sheetSideRef(sh,m,'away');
@@ -10461,7 +10494,7 @@ function renderSheetsDirect(){
     const goals=window.manarFormatMatchSheetScorers
       ?window.manarFormatMatchSheetScorers(sh,m,homeRef,awayRef,h,a)
       :(homeGoals.length||awayGoals.length
-        ?'<div class="ks-goal-team-group"><b>🔵 '+esc(h)+'</b><div>'+homeGoals.map((x,i)=>(i+1)+'- '+esc(player(x)?.name||objName(x)||S(x))).join('<br>')+'</div></div><div class="ks-goal-team-group"><b>🔴 '+esc(a)+'</b><div>'+awayGoals.map((x,i)=>(i+1)+'- '+esc(player(x)?.name||objName(x)||S(x))).join('<br>')+'</div></div>'
+        ?'<div class="ks-goal-team-group"><b>🔵 '+esc(h)+'</b><div>'+homeGoals.map((x,i)=>(i+1)+'- '+esc(player(x)?.name||objName(x)||S(x))).join('، ')+'</div></div><div class="ks-goal-team-group"><b>🔴 '+esc(a)+'</b><div>'+awayGoals.map((x,i)=>(i+1)+'- '+esc(player(x)?.name||objName(x)||S(x))).join('، ')+'</div></div>'
         :'لا توجد أهداف مسجلة');
     const cards=A(sh.cards);
     const ct=window.manarFormatMatchSheetCards?window.manarFormatMatchSheetCards(sh,m,homeRef,awayRef,h,a):(cards.length?cards.map(c=>(S(c.type).toLowerCase()==='red'?'🟥':'🟨')+' '+esc(c.playerName||player(c.playerId)?.name||S(c.playerId))).join('، '):'لا توجد بطاقات');
@@ -10478,6 +10511,11 @@ function renderSheetsDirect(){
     const bestPlayerLine='<div class="pub-line ks-best-player-line">⭐ <b>أفضل لاعب:</b> <span>'+esc(bestPlayerName)+'</span> <span class="ks-best-player-team">🏟️ '+esc(bestPlayerTeamName||'الفريق غير محدد')+'</span></div>';
     const supervisorName=S(sh.supervisor??sh.supervisorName??sh.matchSupervisor??sh.match_supervisor??'').trim();
     const supervisorLine='<div class="pub-line ks-supervisor-bottom">👤 <b>مشرف المباراة:</b> <span>'+esc(supervisorName||'—')+'</span></div>';
+    const storedRefs=A(sh.referees);
+    const refereeValues=[sh.referee1??storedRefs[0]??'',sh.referee2??storedRefs[1]??'',sh.referee3??storedRefs[2]??'',sh.referee4??storedRefs[3]??''];
+    const refereeNames=refereeValues.map(refereeDisplayName).filter(Boolean);
+    const refereeItems=refereeNames.length?refereeNames.map((name,i)=>'<span class="pub-referee ks-referee-item"><b class="ks-referee-number">'+(i+1)+'</b><span>⚖️ '+esc(name)+'</span></span>').join(''):'<span class="ks-referees-empty">لم يتم إدخال أسماء الحكام</span>';
+    const refereesLine='<div class="pub-line ks-referees-line"><b>⚖️ الحكام:</b><div class="ks-referees-ordered">'+refereeItems+'</div></div>';
     const decisionTypeRaw=S(sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType||'').toLowerCase();
     const hasAdministrativeDecision=!!(sh.administrativeDecision||sh.adminDecision||sh.isAdministrativeDecision||decisionTypeRaw||sh.decisionText||sh.administrativeDecisionText);
     const decisionTypeLabel=(decisionTypeRaw==='disciplinary_loss'||decisionTypeRaw==='خسارة انضباطية')?'خسارة انضباطية':((decisionTypeRaw==='withdrawal'||decisionTypeRaw==='انسحاب الفريق')?'انسحاب الفريق':S(sh.decisionText||sh.administrativeDecisionText||'قرار إداري'));
@@ -10496,17 +10534,21 @@ function renderSheetsDirect(){
       const storedOrderReversed=(hg===awayCount&&ag===homeCount);
       if(!storedOrderMatches&&storedOrderReversed){displayHomeScore=ag;displayAwayScore=hg;}
     }
-    const decisionSummary=hasAdministrativeDecision
-      ?'<div class="pub-line ks-administrative-decision-line"><b>⚖️ نوع القرار الإداري:</b> '+esc(decisionTypeLabel)+'</div>'
-        +(decisionTeamName?'<div class="pub-line ks-administrative-decision-line"><b>الفريق المعني بالقرار:</b> '+esc(decisionTeamName)+'</div>':'')
-      :'';
+    // تثبيت النتيجة حسب ترتيب المباراة الأصلي: الفريق الأول يميناً والثاني يساراً.
+    const orderedScore='<b class="ks-score-team-order-fixed" dir="ltr" data-ks-score-team-order-fixed="1" aria-label="'+esc('الفريق الأول '+displayHomeScore+'، الفريق الثاني '+displayAwayScore)+'"><span class="ks-score-away" dir="ltr">'+displayAwayScore+'</span><span class="ks-score-separator" aria-hidden="true">–</span><span class="ks-score-home" dir="ltr">'+displayHomeScore+'</span></b>';
+    const matchup='<span class="ks-saved-match ks-matchup-title" dir="rtl"><span class="ks-match-team ks-match-home">'+esc(h)+'</span>'+orderedScore+'<span class="ks-match-team ks-match-away">'+esc(a)+'</span></span>';
     const actions=can?'<div class="ks-saved-actions"><button class="btn blue" type="button" data-ks-edit="'+esc(sh.matchId)+'">✏️ تعديل الكشف</button><button class="btn danger" type="button" data-ks-delete="'+esc(sh.matchId)+'">🗑️ حذف الكشف</button></div>':'';
+    const sheetNo='<div class="ks-sheet-detail-number"><span>📋</span> كشف رقم <b>'+esc(sh.sheetNumber||'—')+'</b></div>';
     if(hasAdministrativeDecision){
-      const decisionDetails=typeof window.manarBuildAdministrativeSheetDetails==='function' ? window.manarBuildAdministrativeSheetDetails(sh,m,homeRef,awayRef,h,a) : '<div class="ks-public-summary">'+decisionSummary+'</div>';
-      return '<div class="ks-saved ks-admin-decision-saved"><div class="ks-saved-head"><div class="ks-saved-match">'+esc(h)+' <b>'+displayAwayScore+' - '+displayHomeScore+'</b> '+esc(a)+'</div><span class="badge">⚖️ قرار إداري</span></div>'+decisionDetails+actions+'</div>';
+      const decisionDetails=typeof window.manarBuildAdministrativeSheetDetails==='function' ? window.manarBuildAdministrativeSheetDetails(sh,m,homeRef,awayRef,h,a) : '<div class="ks-public-summary"><div class="pub-line"><b>⚖️ نوع القرار الإداري:</b> '+esc(decisionTypeLabel)+(decisionTeamName?' — '+esc(decisionTeamName):'')+'</div></div>';
+      return '<details class="ks-saved ks-match-disclosure ks-admin-decision-saved"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+decisionDetails+actions+'</div></details>';
     }
-    return '<div class="ks-saved"><div class="ks-saved-head"><div class="ks-saved-match">'+esc(h)+' <b>'+displayAwayScore+' - '+displayHomeScore+'</b> '+esc(a)+'</div><span class="badge">📋 كشف رقم '+esc(sh.sheetNumber||'—')+'</span></div><div class="ks-public-summary sheet-public-summary">'+decisionSummary+'<div class="pub-line">📅 <b>التاريخ:</b> '+esc(m.date||sh.date||'—')+' &nbsp; ⏰ <b>الوقت:</b> '+esc(m.time||sh.time||'—')+'</div><div class="pub-line ks-goals-by-team">⚽ <b>مسجلو الأهداف حسب الفريق:</b> '+goals+'</div><div class="pub-line ks-cards-by-team">🟨🟥 <b>البطاقات حسب الفريق:</b> '+ct+'</div>'+bestPlayerLine+supervisorLine+'</div>'+actions+'</div>';
-  }).join('');
+    const detailDate=S(m.date||m.matchDate||sh.date||sh.matchDate||'—');
+    const detailTime=S(m.time||m.matchTime||sh.time||sh.matchTime||'—');
+    const dateLine='<div class="pub-line ks-date-time-line">📅 <b>التاريخ:</b> '+esc(detailDate)+' &nbsp; ⏰ <b>الوقت:</b> '+esc(detailTime)+'</div>';
+    const detailSummary='<div class="ks-public-summary sheet-public-summary">'+dateLine+'<div class="pub-line ks-goals-by-team">⚽ <b>مسجلو الأهداف حسب الفريق:</b> '+goals+'</div><div class="pub-line ks-cards-by-team">🟨🟥 <b>البطاقات حسب الفريق:</b> '+ct+'</div>'+bestPlayerLine+refereesLine+supervisorLine+'</div>';
+    return '<details class="ks-saved ks-match-disclosure"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+sheetNo+detailSummary+actions+'</div></details>';
+  }).join(''));
 }
 window.renderPlayerStatsDirect=renderPlayerStatsDirect;window.renderPublicSheetsFixed=renderSheetsDirect;
 function refresh(){setTimeout(()=>{try{renderPlayerStatsDirect()}catch(e){};try{renderSheetsDirect()}catch(e){}},80)}
@@ -21628,6 +21670,133 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   window.addEventListener('storage',()=>{if(document.activeElement?.id==='pmAddName'||document.activeElement?.id==='playerName')install();});
 })();
 </script>
+
+
+<style id="kashofat-match-disclosure-compact-20261128">
+/* تحسين عرض كشوفات المباريات فقط: عنوان مباراة مختصر وتفاصيل قابلة للفتح. */
+#matchSheetsSection #ksReportsList > details.ks-match-disclosure{
+  display:block!important;width:100%!important;min-width:0!important;margin:0!important;
+  padding:0!important;border:1px solid #d7e5f7!important;border-right:5px solid #398fe0!important;
+  border-radius:15px!important;background:linear-gradient(135deg,#f8fbff,#fff 70%,#fff8fb)!important;
+  box-shadow:0 5px 15px rgba(44,86,145,.07)!important;overflow:hidden!important;
+}
+#matchSheetsSection #ksReportsList > details.ks-match-disclosure > summary.ks-match-disclosure-summary{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;
+  width:100%!important;min-width:0!important;min-height:58px!important;padding:10px 11px!important;
+  list-style:none!important;cursor:pointer!important;direction:rtl!important;
+  background:linear-gradient(105deg,#eaf5ff,#f2efff 68%,#fff1f6)!important;
+  color:#244d7c!important;user-select:none!important;-webkit-tap-highlight-color:transparent!important;
+}
+#matchSheetsSection #ksReportsList > details.ks-match-disclosure > summary::-webkit-details-marker{display:none!important}
+#matchSheetsSection #ksReportsList > details.ks-match-disclosure > summary::marker{content:""!important}
+#matchSheetsSection #ksReportsList .ks-matchup-title{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+  align-items:center!important;gap:5px!important;flex:1 1 auto!important;min-width:0!important;
+  margin:0!important;padding:0!important;direction:rtl!important;line-height:1.35!important;
+  color:#244d7c!important;font-size:13px!important;font-weight:950!important;overflow:hidden!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-title .ks-match-team{
+  display:block!important;min-width:0!important;width:100%!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;overflow-wrap:normal!important;
+  word-break:keep-all!important;unicode-bidi:plaintext!important;text-align:center!important;
+  font-size:clamp(10px,3.15vw,13px)!important;line-height:1.35!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-title .ks-score-team-order-fixed{
+  display:inline-flex!important;flex:0 0 auto!important;min-width:58px!important;align-items:center!important;
+  justify-content:center!important;gap:4px!important;margin:0!important;padding:5px 7px!important;
+  border:1px solid #cfe1f5!important;border-radius:9px!important;background:#fff!important;
+  color:#145da4!important;font-size:14px!important;white-space:nowrap!important;direction:ltr!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-title .ks-score-team-order-fixed .ks-score-home,
+#matchSheetsSection #ksReportsList .ks-matchup-title .ks-score-team-order-fixed .ks-score-away,
+#matchSheetsSection #ksReportsList .ks-matchup-title .ks-score-team-order-fixed .ks-score-separator{
+  display:inline-block!important;direction:ltr!important;unicode-bidi:isolate!important;white-space:nowrap!important;
+}
+#matchSheetsSection #ksReportsList .ks-disclosure-chevron{
+  display:grid!important;place-items:center!important;flex:0 0 27px!important;width:27px!important;height:27px!important;
+  border-radius:9px!important;background:#fff!important;border:1px solid #dce8f7!important;
+  color:#426a9c!important;font-size:19px!important;font-weight:900!important;line-height:1!important;
+  transition:transform .18s ease,background .18s ease!important;
+}
+#matchSheetsSection #ksReportsList details.ks-match-disclosure[open] > summary .ks-disclosure-chevron{
+  transform:rotate(180deg)!important;background:#e8f3ff!important;
+}
+#matchSheetsSection #ksReportsList .ks-match-disclosure-body{
+  display:block!important;min-width:0!important;padding:10px!important;background:rgba(255,255,255,.92)!important;
+  border-top:1px solid #e1eaf6!important;animation:ksMatchDetailsIn .16s ease-out both;
+}
+@keyframes ksMatchDetailsIn{from{opacity:.65;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+#matchSheetsSection #ksReportsList .ks-sheet-detail-number{
+  display:inline-flex!important;align-items:center!important;gap:5px!important;margin:0 0 8px!important;
+  padding:5px 9px!important;border-radius:9px!important;background:#eef6ff!important;
+  color:#315b91!important;font-size:11px!important;font-weight:850!important;
+}
+#matchSheetsSection #ksReportsList .ks-sheet-detail-number b{color:#145da4!important}
+/* حافظ على أسماء اللاعبين والحكام في سطر واحد؛ الاسم الطويل يُختصر بصرياً بدلاً من كسر السطر. */
+#matchSheetsSection #ksReportsList .ks-goal-team-players{
+  display:flex!important;flex-flow:row wrap!important;align-items:center!important;gap:5px!important;min-width:0!important;
+}
+#matchSheetsSection #ksReportsList .ks-goal-scorer,
+#matchSheetsSection #ksReportsList .ks-card-scorer-chip{
+  display:inline-flex!important;flex:0 1 auto!important;align-items:center!important;gap:4px!important;
+  min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;
+  overflow-wrap:normal!important;word-break:keep-all!important;line-height:1.35!important;
+}
+#matchSheetsSection #ksReportsList .ks-goal-scorer .ks-goal-chip-name,
+#matchSheetsSection #ksReportsList .ks-goal-scorer .ks-card-player{
+  display:inline-block!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  overflow-wrap:normal!important;word-break:keep-all!important;
+}
+#matchSheetsSection #ksReportsList .ks-goal-scorer .ks-goal-order,
+#matchSheetsSection #ksReportsList .ks-goal-scorer .ks-card-order,
+#matchSheetsSection #ksReportsList .ks-goal-scorer .ks-goal-chip-icon,
+#matchSheetsSection #ksReportsList .ks-goal-scorer .ks-card-symbol{
+  display:inline-block!important;flex:0 0 auto!important;white-space:nowrap!important;
+}
+#matchSheetsSection #ksReportsList .ks-referees-line{
+  display:flex!important;align-items:flex-start!important;flex-wrap:wrap!important;gap:5px 8px!important;
+}
+#matchSheetsSection #ksReportsList .ks-referees-ordered{
+  display:flex!important;flex:1 1 180px!important;flex-flow:row wrap!important;align-items:center!important;
+  gap:5px!important;min-width:0!important;margin:0!important;
+}
+#matchSheetsSection #ksReportsList .ks-referees-ordered .ks-referee-item{
+  display:inline-flex!important;flex:0 1 auto!important;align-items:center!important;gap:5px!important;
+  min-width:0!important;max-width:100%!important;padding:5px 7px!important;border-radius:8px!important;
+  white-space:nowrap!important;overflow:hidden!important;overflow-wrap:normal!important;word-break:keep-all!important;
+}
+#matchSheetsSection #ksReportsList .ks-referees-ordered .ks-referee-item>span:last-child{
+  display:inline-block!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;
+}
+#matchSheetsSection #ksReportsList .ks-referees-empty{font-size:11px;color:#718096;font-weight:700;white-space:nowrap}
+#matchSheetsSection #ksReportsList .ks-public-summary .ks-best-player-line span,
+#matchSheetsSection #ksReportsList .ks-public-summary .ks-supervisor-bottom span{
+  min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;overflow-wrap:normal!important;word-break:keep-all!important;
+}
+#matchSheetsSection #ksReportsList .ks-admin-decision-field span{
+  min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;overflow-wrap:normal!important;word-break:keep-all!important;
+}
+#matchSheetsSection #ksReportsList details.ks-match-disclosure:focus-within > summary{
+  outline:2px solid #5b9fe8!important;outline-offset:-2px!important;
+}
+@media(max-width:420px){
+  #matchSheetsSection #ksReportsList > details.ks-match-disclosure > summary.ks-match-disclosure-summary{min-height:54px;padding:8px!important;gap:5px!important}
+  #matchSheetsSection #ksReportsList .ks-matchup-title{gap:3px!important}
+  #matchSheetsSection #ksReportsList .ks-matchup-title .ks-match-team{font-size:10px!important}
+  #matchSheetsSection #ksReportsList .ks-matchup-title .ks-score-team-order-fixed{min-width:52px!important;padding:4px 5px!important;font-size:12px!important}
+  #matchSheetsSection #ksReportsList .ks-disclosure-chevron{flex-basis:24px!important;width:24px!important;height:24px!important}
+  #matchSheetsSection #ksReportsList .ks-match-disclosure-body{padding:8px!important}
+  #matchSheetsSection #ksReportsList .ks-referees-ordered{flex-basis:100%!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #matchSheetsSection #ksReportsList .ks-disclosure-chevron{transition:none!important}
+  #matchSheetsSection #ksReportsList .ks-match-disclosure-body{animation:none!important}
+}
+</style>
 
 </body>
 </html>
