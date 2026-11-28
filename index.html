@@ -8393,6 +8393,19 @@ function reportTournamentId(sh){
  }
  return first;
 }
+/* تسلسل مستقل للكشوفات داخل كل بطولة؛ يعاد احتساب الرقم من ترتيب كشوفات البطولة فقط. */
+function sheetsForTournament(tid){
+ const key=S(tid).trim();
+ if(!key)return [];
+ return rows().filter(sh=>reportTournamentId(sh)===key);
+}
+function sheetNumberFor(matchId,tid){
+ const list=sheetsForTournament(tid);
+ const index=list.findIndex(sh=>S(sh.matchId)===S(matchId));
+ return index>=0?index+1:list.length+1;
+}
+function nextNo(tid){return sheetsForTournament(tid).length+1}
+window.__manarKashofatNumberForMatch=function(matchId,tid){return sheetNumberFor(matchId,tid)};
 function teamId(m,side){return S(side==='home'?(m?.home??m?.homeTeamId??m?.homeTeam):(m?.away??m?.awayTeamId??m?.awayTeam))}
 function teamPlayers(id){return players().filter(p=>playerTeamId(p)===S(id))}
 function finished(m){const st=S(m?.status).toLowerCase();if(['finished','ended','completed','complete','منتهية','منتهيه','انتهت'].includes(st))return true;const d=S(m?.date||m?.matchDate),tm=S(m?.time||'00:00');let dt=null;let x=d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(x)dt=new Date(+x[1],+x[2]-1,+x[3],+(tm.split(':')[0]||0),+(tm.split(':')[1]||0));return !!dt&&!Number.isNaN(dt.getTime())&&Date.now()-dt.getTime()>=2*60*60*1000}
@@ -8458,7 +8471,7 @@ function renderCards(){
  box.innerHTML=html;
 }
 function renderGoals(saved){const m=matches().find((x,i)=>mid(x,i)===active),hg=Number($('ksHomeScore').value)||0,ag=Number($('ksAwayScore').value)||0;const make=(box,side,n,vals,tid)=>{const b=$(box);b.innerHTML='';const ps=teamPlayers(tid);for(let i=0;i<n;i++){const row=document.createElement('div');row.className='ks-scorer';row.innerHTML='<span>'+(i+1)+'</span><select><option value="">اختر مسجل الهدف</option>'+ps.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.number?p.number+' ':'')+esc(pName(p.id??p.playerId??p.playerID??p.player_id))+'</option>').join('')+'</select>';b.appendChild(row);if(vals?.[i])row.querySelector('select').value=S(vals[i])}};make('ksHomeGoals','home',hg,saved?.homeScorers,teamId(m,'home'));make('ksAwayGoals','away',ag,saved?.awayScorers,teamId(m,'away'))}
-function open(id){if(!canManage())return alert('التعديل متاح للمدير أو من يملك صلاحية كشوفات المباريات.');const m=matches().find((x,i)=>mid(x,i)===S(id));if(!m)return alert('لم يتم العثور على المباراة.');active=S(id);const sh=findSheet(id);fillWithdrawnTeamOptions(m);setAdminDecisionMode(!!sh?.administrativeDecision,sh?.decisionTeamId||sh?.withdrawnTeamId||'');const decisionTypeSelect=$('ksDecisionType');if(decisionTypeSelect)decisionTypeSelect.value=sh?.decisionType||'withdrawal';editing=!!sh;cards=A(sh?.cards).map(c=>({...c}));$('ksEditorTitle').textContent=sh?'✏️ تعديل كشف المباراة':'📝 إنشاء كشف المباراة';$('ksNumber').textContent='رقم الكشف: '+(sh?.sheetNumber||nextNo());$('ksEditor').style.display='block';$('ksMatchInfo').innerHTML=esc(tName(teamId(m,'home')))+' <b> '+Number(sh?.homeScore??m.hg??m.homeGoals??0)+' — '+Number(sh?.awayScore??m.ag??m.awayGoals??0)+' </b> '+esc(tName(teamId(m,'away')))+'<div class="ks-meta">📅 '+esc(m.date||'—')+' &nbsp; ⏰ '+esc(m.time||'—')+'</div>';$('ksHomeLabel').textContent=tName(teamId(m,'home'));$('ksAwayLabel').textContent=tName(teamId(m,'away'));$('ksHomeGoalsTitle').textContent='⚽ أهداف '+tName(teamId(m,'home'));$('ksAwayGoalsTitle').textContent='⚽ أهداف '+tName(teamId(m,'away'));$('ksHomeScore').value=sh?.homeScore??m.hg??m.homeGoals??0;$('ksAwayScore').value=sh?.awayScore??m.ag??m.awayGoals??0;const sw=$('ksShootoutWrap');if(sw){sw.style.display=isKnockoutMatch(m)?'block':'none';$('ksShootoutHome').value=sh?.shootoutHome??m.shootoutHome??'';$('ksShootoutAway').value=sh?.shootoutAway??m.shootoutAway??'';$('ksShootoutHomeLabel').textContent='ركلات '+tName(teamId(m,'home'));$('ksShootoutAwayLabel').textContent='ركلات '+tName(teamId(m,'away'));}renderGoals(sh);fillGoalkeeperSelectors(m,sh);$('ksBestPlayer').innerHTML='<option value="">اختر اللاعب من الفريقين</option>'+[...teamPlayers(teamId(m,'home')),...teamPlayers(teamId(m,'away'))].map(p=>'<option value="'+esc(p.id)+'">'+esc(p.number?p.number+' ':'')+esc(pName(p.id??p.playerId??p.playerID??p.player_id))+' — '+esc(tName(playerTeamId(p)))+'</option>').join('');$('ksBestPlayer').value=S(sh?.bestPlayerId||'');fillRefs(sh);$('ksSupervisor').value=S(sh?.supervisor);$('ksPenYes').value=Number(sh?.penalties||0)>0?'yes':'no';$('ksPenalties').value=Number(sh?.penalties||0);renderTeams(m,sh);renderCards();$('ksStatus').classList.remove('show');$('ksEditor').scrollIntoView({behavior:'smooth',block:'start'})}
+function open(id){if(!canManage())return alert('التعديل متاح للمدير أو من يملك صلاحية كشوفات المباريات.');const m=matches().find((x,i)=>mid(x,i)===S(id));if(!m)return alert('لم يتم العثور على المباراة.');active=S(id);const sh=findSheet(id);fillWithdrawnTeamOptions(m);setAdminDecisionMode(!!sh?.administrativeDecision,sh?.decisionTeamId||sh?.withdrawnTeamId||'');const decisionTypeSelect=$('ksDecisionType');if(decisionTypeSelect)decisionTypeSelect.value=sh?.decisionType||'withdrawal';editing=!!sh;cards=A(sh?.cards).map(c=>({...c}));$('ksEditorTitle').textContent=sh?'✏️ تعديل كشف المباراة':'📝 إنشاء كشف المباراة';$('ksNumber').textContent='رقم الكشف: '+String(sheetNumberFor(active,tourId(m))).padStart(2,'0');$('ksEditor').style.display='block';$('ksMatchInfo').innerHTML=esc(tName(teamId(m,'home')))+' <b> '+Number(sh?.homeScore??m.hg??m.homeGoals??0)+' — '+Number(sh?.awayScore??m.ag??m.awayGoals??0)+' </b> '+esc(tName(teamId(m,'away')))+'<div class="ks-meta">📅 '+esc(m.date||'—')+' &nbsp; ⏰ '+esc(m.time||'—')+'</div>';$('ksHomeLabel').textContent=tName(teamId(m,'home'));$('ksAwayLabel').textContent=tName(teamId(m,'away'));$('ksHomeGoalsTitle').textContent='⚽ أهداف '+tName(teamId(m,'home'));$('ksAwayGoalsTitle').textContent='⚽ أهداف '+tName(teamId(m,'away'));$('ksHomeScore').value=sh?.homeScore??m.hg??m.homeGoals??0;$('ksAwayScore').value=sh?.awayScore??m.ag??m.awayGoals??0;const sw=$('ksShootoutWrap');if(sw){sw.style.display=isKnockoutMatch(m)?'block':'none';$('ksShootoutHome').value=sh?.shootoutHome??m.shootoutHome??'';$('ksShootoutAway').value=sh?.shootoutAway??m.shootoutAway??'';$('ksShootoutHomeLabel').textContent='ركلات '+tName(teamId(m,'home'));$('ksShootoutAwayLabel').textContent='ركلات '+tName(teamId(m,'away'));}renderGoals(sh);fillGoalkeeperSelectors(m,sh);$('ksBestPlayer').innerHTML='<option value="">اختر اللاعب من الفريقين</option>'+[...teamPlayers(teamId(m,'home')),...teamPlayers(teamId(m,'away'))].map(p=>'<option value="'+esc(p.id)+'">'+esc(p.number?p.number+' ':'')+esc(pName(p.id??p.playerId??p.playerID??p.player_id))+' — '+esc(tName(playerTeamId(p)))+'</option>').join('');$('ksBestPlayer').value=S(sh?.bestPlayerId||'');fillRefs(sh);$('ksSupervisor').value=S(sh?.supervisor);$('ksPenYes').value=Number(sh?.penalties||0)>0?'yes':'no';$('ksPenalties').value=Number(sh?.penalties||0);renderTeams(m,sh);renderCards();$('ksStatus').classList.remove('show');$('ksEditor').scrollIntoView({behavior:'smooth',block:'start'})}
 async function imageData(){
  const f=$('ksImage')?.files?.[0];if(!f)return '';
  if(!String(f.type||'').startsWith('image/'))throw new Error('ملف صورة الكشف غير صالح.');
@@ -8566,13 +8579,13 @@ if(adminDecisionMode){
  const img=await imageData();
  const savedCards=cards.filter(c=>S(c.playerId)&&S(c.teamId)&&S(c.type)).map(c=>({playerId:S(c.playerId),playerName:S(c.playerName||pName(c.playerId)),teamId:S(c.teamId),teamName:S(c.teamName||tName(c.teamId)),type:c.type==='red'?'red':'yellow'}));
  const penalties=$('ksPenYes')?.value==='yes'?Math.max(0,Number($('ksPenalties')?.value)||0):0;
- const sh={...(old||{}),id:old?.id||'KS_'+Date.now(),sheetNumber:old?.sheetNumber||nextNo(),matchId:active,tournamentId:tourId(m),homeTeamId:teamId(m,'home'),awayTeamId:teamId(m,'away'),homeScore:hg,awayScore:ag,homeGoalkeeperId,awayGoalkeeperId,shootoutHome,shootoutAway,shootoutWinnerTeamId:shootoutHome!==null&&shootoutAway!==null&&shootoutHome!==shootoutAway?(shootoutHome>shootoutAway?teamId(m,'home'):teamId(m,'away')):'',homeScorers:hs,awayScorers:as,goalScorers:[...hs,...as],bestPlayerId,bestPlayerName:bestPlayerId?pName(bestPlayerId):'',bestPlayerTeamId,bestPlayerTeamName,cards:savedCards,referees:refereeList,referee1,referee2,referee3,referee4,supervisor:S($('ksSupervisor')?.value).trim(),penalties,images:img?[img]:(old?.images||[]),administrativeDecision:true,decisionType,decisionTeamId:withdrawn,withdrawnTeamId:withdrawn,withdrawnTeamName:tName(withdrawn),decisionText:(decisionType==='disciplinary_loss'?'خسارة انضباطية للفريق ':'انسحاب الفريق ')+tName(withdrawn)+' — فوز الفريق الآخر 3-0',createdAt:old?.createdAt||now,updatedAt:now};
+ const sh={...(old||{}),id:old?.id||'KS_'+Date.now(),sheetNumber:sheetNumberFor(active,tourId(m)),matchId:active,tournamentId:tourId(m),homeTeamId:teamId(m,'home'),awayTeamId:teamId(m,'away'),homeScore:hg,awayScore:ag,homeGoalkeeperId,awayGoalkeeperId,shootoutHome,shootoutAway,shootoutWinnerTeamId:shootoutHome!==null&&shootoutAway!==null&&shootoutHome!==shootoutAway?(shootoutHome>shootoutAway?teamId(m,'home'):teamId(m,'away')):'',homeScorers:hs,awayScorers:as,goalScorers:[...hs,...as],bestPlayerId,bestPlayerName:bestPlayerId?pName(bestPlayerId):'',bestPlayerTeamId,bestPlayerTeamName,cards:savedCards,referees:refereeList,referee1,referee2,referee3,referee4,supervisor:S($('ksSupervisor')?.value).trim(),penalties,images:img?[img]:(old?.images||[]),administrativeDecision:true,decisionType,decisionTeamId:withdrawn,withdrawnTeamId:withdrawn,withdrawnTeamName:tName(withdrawn),decisionText:(decisionType==='disciplinary_loss'?'خسارة انضباطية للفريق ':'انسحاب الفريق ')+tName(withdrawn)+' — فوز الفريق الآخر 3-0',createdAt:old?.createdAt||now,updatedAt:now};
  const all=rows(),ix=all.findIndex(x=>S(x.matchId)===active);if(ix>=0)all[ix]=sh;else all.push(sh);write(all,{manualCloud:true});
  if(m){m.status='finished';m.hg=hg;m.ag=ag;m.shootoutHome=shootoutHome;m.shootoutAway=shootoutAway;try{window.db=db;}catch(e){}try{if(typeof window.save==='function')window.save();}catch(e){console.warn('Match status save skipped:',e);}}
  const cloudSaved=await syncSavedSheetToCloud();
  showStatus(cloudSaved?'تم حفظ القرار الإداري والكشف ومزامنتهما مع Firebase.':'تم حفظ القرار الإداري والكشف على هذا الجهاز. لم يتم تأكيد المزامنة السحابية؛ تحقق من تسجيل الدخول وصلاحيات Firebase.',cloudSaved);fillMatches();renderPending();renderSaved();close();return;
 }
-const hg=Math.max(0,Number($('ksHomeScore').value)||0),ag=Math.max(0,Number($('ksAwayScore').value)||0);const shootoutHomeRaw=S($('ksShootoutHome')?.value).trim(),shootoutAwayRaw=S($('ksShootoutAway')?.value).trim();const hasShootout=shootoutHomeRaw!==''||shootoutAwayRaw!=='';const shootoutHome=hasShootout?Math.max(0,Math.min(30,parseInt(shootoutHomeRaw,10)||0)):null;const shootoutAway=hasShootout?Math.max(0,Math.min(30,parseInt(shootoutAwayRaw,10)||0)):null;if(hasShootout&&!isKnockoutMatch(m))return alert('ركلات الترجيح متاحة للمباريات الإقصائية فقط.');if(hasShootout&&(shootoutHomeRaw===''||shootoutAwayRaw===''))return alert('أدخل نتيجة ركلات الترجيح للفريقين.');if(hasShootout&&hg!==ag)return alert('لا تُسجل ركلات الترجيح إلا إذا انتهى وقت المباراة بالتعادل.');if(hasShootout&&shootoutHome===shootoutAway)return alert('يجب أن تكون نتيجة ركلات الترجيح حاسمة دون تعادل.');const hs=[...$('ksHomeGoals').querySelectorAll('select')].map(s=>s.value).filter(Boolean),as=[...$('ksAwayGoals').querySelectorAll('select')].map(s=>s.value).filter(Boolean);if(hs.length!==hg||as.length!==ag)return alert('يجب اختيار لاعب لكل هدف مسجل.');if(!$('ksRef1').value||!$('ksRef2').value||!$('ksRef3').value)return alert('يجب اختيار الحكام الأول والثاني والثالث.');if(!validateReferees())return alert('لا يجوز تكرار الحكم نفسه في كشف المباراة. اختر حكامًا مختلفين.');if(!$('ksBestPlayer').value)return alert('اختر أفضل لاعب في المباراة.');bestPlayerId=S($('ksBestPlayer').value);const bestPlayerTeamId=playerTeamId(pObj(bestPlayerId));const bestPlayerTeamName=bestPlayerTeamId?tName(bestPlayerTeamId):'';const homeGoalkeeperId=S($('ksHomeGoalkeeper')?.value),awayGoalkeeperId=S($('ksAwayGoalkeeper')?.value);const homeKeeper=pObj(homeGoalkeeperId),awayKeeper=pObj(awayGoalkeeperId);if(!homeGoalkeeperId||!awayGoalkeeperId||!homeKeeper||!awayKeeper)return alert('اختر الحارس الذي شارك فعلياً لكل فريق.');if(playerTeamId(homeKeeper)!==S(teamId(m,'home'))||playerTeamId(awayKeeper)!==S(teamId(m,'away')))return alert('تأكد من اختيار حارس كل فريق من قائمته الصحيحة.');if(cards.some(c=>!c.playerId||!c.teamId||!c.type))return alert('يوجد إنذار غير مكتمل.');const redThenYellow=cards.find(c=>c.type==='yellow'&&cards.some(d=>S(d.playerId)===S(c.playerId)&&d.type==='red'));if(redThenYellow)return alert('لا يجوز تسجيل إنذار أصفر للاعب لديه بطاقة حمراء في نفس المباراة.');const duplicateCard=cards.find((c,i)=>cards.some((d,j)=>i!==j&&S(c.playerId)===S(d.playerId)&&S(c.type)===S(d.type)));if(duplicateCard)return alert(duplicateCard.type==='yellow'?'لا يجوز تسجيل إنذارين أصفرين لنفس اللاعب في المباراة.':'لا يجوز تسجيل بطاقتين حمراوين لنفس اللاعب في المباراة.');const totalGoals=hg+ag;const penalties=$('ksPenYes').value==='yes'?Math.max(0,Number($('ksPenalties').value)||0):0;if(penalties>totalGoals)return alert('عدد ركلات الجزاء لا يجوز أن يتجاوز مجموع أهداف الفريقين ('+totalGoals+').');const old=findSheet(active),now=new Date().toISOString(),img=await imageData(),sh={...(old||{}),id:old?.id||'KS_'+Date.now(),sheetNumber:old?.sheetNumber||nextNo(),matchId:active,tournamentId:tourId(m),homeTeamId:teamId(m,'home'),awayTeamId:teamId(m,'away'),homeScore:hg,awayScore:ag,homeGoalkeeperId,awayGoalkeeperId,shootoutHome:hasShootout?shootoutHome:null,shootoutAway:hasShootout?shootoutAway:null,shootoutWinnerTeamId:hasShootout?(shootoutHome>shootoutAway?teamId(m,'home'):teamId(m,'away')):'',homeScorers:hs,awayScorers:as,goalScorers:[...hs,...as],bestPlayerId,bestPlayerName:pName(bestPlayerId),bestPlayerTeamId,bestPlayerTeamName,cards:cards.map(c=>({playerId:S(c.playerId),playerName:S(c.playerName||pName(c.playerId)),teamId:S(c.teamId),teamName:S(c.teamName||tName(c.teamId)),type:c.type==='red'?'red':'yellow'})),referees:[1,2,3,4].map(i=>S($('ksRef'+i).value)).filter(Boolean),referee1:S($('ksRef1').value),referee2:S($('ksRef2').value),referee3:S($('ksRef3').value),referee4:S($('ksRef4').value),supervisor:S($('ksSupervisor').value).trim(),penalties:$('ksPenYes').value==='yes'?Math.min(Math.max(0,Number($('ksPenalties').value)||0),hg+ag):0,images:img?[img]:(old?.images||[]),createdAt:old?.createdAt||now,updatedAt:now};const all=rows(),ix=all.findIndex(x=>S(x.matchId)===active);if(ix>=0)all[ix]=sh;else all.push(sh);write(all,{manualCloud:true});
+const hg=Math.max(0,Number($('ksHomeScore').value)||0),ag=Math.max(0,Number($('ksAwayScore').value)||0);const shootoutHomeRaw=S($('ksShootoutHome')?.value).trim(),shootoutAwayRaw=S($('ksShootoutAway')?.value).trim();const hasShootout=shootoutHomeRaw!==''||shootoutAwayRaw!=='';const shootoutHome=hasShootout?Math.max(0,Math.min(30,parseInt(shootoutHomeRaw,10)||0)):null;const shootoutAway=hasShootout?Math.max(0,Math.min(30,parseInt(shootoutAwayRaw,10)||0)):null;if(hasShootout&&!isKnockoutMatch(m))return alert('ركلات الترجيح متاحة للمباريات الإقصائية فقط.');if(hasShootout&&(shootoutHomeRaw===''||shootoutAwayRaw===''))return alert('أدخل نتيجة ركلات الترجيح للفريقين.');if(hasShootout&&hg!==ag)return alert('لا تُسجل ركلات الترجيح إلا إذا انتهى وقت المباراة بالتعادل.');if(hasShootout&&shootoutHome===shootoutAway)return alert('يجب أن تكون نتيجة ركلات الترجيح حاسمة دون تعادل.');const hs=[...$('ksHomeGoals').querySelectorAll('select')].map(s=>s.value).filter(Boolean),as=[...$('ksAwayGoals').querySelectorAll('select')].map(s=>s.value).filter(Boolean);if(hs.length!==hg||as.length!==ag)return alert('يجب اختيار لاعب لكل هدف مسجل.');if(!$('ksRef1').value||!$('ksRef2').value||!$('ksRef3').value)return alert('يجب اختيار الحكام الأول والثاني والثالث.');if(!validateReferees())return alert('لا يجوز تكرار الحكم نفسه في كشف المباراة. اختر حكامًا مختلفين.');if(!$('ksBestPlayer').value)return alert('اختر أفضل لاعب في المباراة.');bestPlayerId=S($('ksBestPlayer').value);const bestPlayerTeamId=playerTeamId(pObj(bestPlayerId));const bestPlayerTeamName=bestPlayerTeamId?tName(bestPlayerTeamId):'';const homeGoalkeeperId=S($('ksHomeGoalkeeper')?.value),awayGoalkeeperId=S($('ksAwayGoalkeeper')?.value);const homeKeeper=pObj(homeGoalkeeperId),awayKeeper=pObj(awayGoalkeeperId);if(!homeGoalkeeperId||!awayGoalkeeperId||!homeKeeper||!awayKeeper)return alert('اختر الحارس الذي شارك فعلياً لكل فريق.');if(playerTeamId(homeKeeper)!==S(teamId(m,'home'))||playerTeamId(awayKeeper)!==S(teamId(m,'away')))return alert('تأكد من اختيار حارس كل فريق من قائمته الصحيحة.');if(cards.some(c=>!c.playerId||!c.teamId||!c.type))return alert('يوجد إنذار غير مكتمل.');const redThenYellow=cards.find(c=>c.type==='yellow'&&cards.some(d=>S(d.playerId)===S(c.playerId)&&d.type==='red'));if(redThenYellow)return alert('لا يجوز تسجيل إنذار أصفر للاعب لديه بطاقة حمراء في نفس المباراة.');const duplicateCard=cards.find((c,i)=>cards.some((d,j)=>i!==j&&S(c.playerId)===S(d.playerId)&&S(c.type)===S(d.type)));if(duplicateCard)return alert(duplicateCard.type==='yellow'?'لا يجوز تسجيل إنذارين أصفرين لنفس اللاعب في المباراة.':'لا يجوز تسجيل بطاقتين حمراوين لنفس اللاعب في المباراة.');const totalGoals=hg+ag;const penalties=$('ksPenYes').value==='yes'?Math.max(0,Number($('ksPenalties').value)||0):0;if(penalties>totalGoals)return alert('عدد ركلات الجزاء لا يجوز أن يتجاوز مجموع أهداف الفريقين ('+totalGoals+').');const old=findSheet(active),now=new Date().toISOString(),img=await imageData(),sh={...(old||{}),id:old?.id||'KS_'+Date.now(),sheetNumber:sheetNumberFor(active,tourId(m)),matchId:active,tournamentId:tourId(m),homeTeamId:teamId(m,'home'),awayTeamId:teamId(m,'away'),homeScore:hg,awayScore:ag,homeGoalkeeperId,awayGoalkeeperId,shootoutHome:hasShootout?shootoutHome:null,shootoutAway:hasShootout?shootoutAway:null,shootoutWinnerTeamId:hasShootout?(shootoutHome>shootoutAway?teamId(m,'home'):teamId(m,'away')):'',homeScorers:hs,awayScorers:as,goalScorers:[...hs,...as],bestPlayerId,bestPlayerName:pName(bestPlayerId),bestPlayerTeamId,bestPlayerTeamName,cards:cards.map(c=>({playerId:S(c.playerId),playerName:S(c.playerName||pName(c.playerId)),teamId:S(c.teamId),teamName:S(c.teamName||tName(c.teamId)),type:c.type==='red'?'red':'yellow'})),referees:[1,2,3,4].map(i=>S($('ksRef'+i).value)).filter(Boolean),referee1:S($('ksRef1').value),referee2:S($('ksRef2').value),referee3:S($('ksRef3').value),referee4:S($('ksRef4').value),supervisor:S($('ksSupervisor').value).trim(),penalties:$('ksPenYes').value==='yes'?Math.min(Math.max(0,Number($('ksPenalties').value)||0),hg+ag):0,images:img?[img]:(old?.images||[]),createdAt:old?.createdAt||now,updatedAt:now};const all=rows(),ix=all.findIndex(x=>S(x.matchId)===active);if(ix>=0)all[ix]=sh;else all.push(sh);write(all,{manualCloud:true});
 /* أي كشف محفوظ يجعل المباراة منتهية فورًا، دون النظر إلى تاريخ المباراة.
    نحدّث سجل المباراة الرئيسي أيضًا حتى لا تعود إلى «مجدولة» بعد إعادة التحميل أو المزامنة. */
 if(m){
@@ -10536,18 +10549,28 @@ function renderSheetsDirect(){
     }
     // تثبيت النتيجة حسب ترتيب المباراة الأصلي: الفريق الأول يميناً والثاني يساراً.
     const orderedScore='<b class="ks-score-team-order-fixed" dir="ltr" data-ks-score-team-order-fixed="1" aria-label="'+esc('الفريق الأول '+displayHomeScore+'، الفريق الثاني '+displayAwayScore)+'"><span class="ks-score-away" dir="ltr">'+displayAwayScore+'</span><span class="ks-score-separator" aria-hidden="true">–</span><span class="ks-score-home" dir="ltr">'+displayHomeScore+'</span></b>';
-    const matchup='<span class="ks-saved-match ks-matchup-title" dir="rtl"><span class="ks-match-team ks-match-home">'+esc(h)+'</span>'+orderedScore+'<span class="ks-match-team ks-match-away">'+esc(a)+'</span></span>';
-    const actions=can?'<div class="ks-saved-actions"><button class="btn blue" type="button" data-ks-edit="'+esc(sh.matchId)+'">✏️ تعديل الكشف</button><button class="btn danger" type="button" data-ks-delete="'+esc(sh.matchId)+'">🗑️ حذف الكشف</button></div>':'';
-    const sheetNo='<div class="ks-sheet-detail-number"><span>📋</span> كشف رقم <b>'+esc(sh.sheetNumber||'—')+'</b></div>';
-    if(hasAdministrativeDecision){
-      const decisionDetails=typeof window.manarBuildAdministrativeSheetDetails==='function' ? window.manarBuildAdministrativeSheetDetails(sh,m,homeRef,awayRef,h,a) : '<div class="ks-public-summary"><div class="pub-line"><b>⚖️ نوع القرار الإداري:</b> '+esc(decisionTypeLabel)+(decisionTeamName?' — '+esc(decisionTeamName):'')+'</div></div>';
-      return '<details class="ks-saved ks-match-disclosure ks-admin-decision-saved"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+decisionDetails+actions+'</div></details>';
-    }
     const detailDate=S(m.date||m.matchDate||sh.date||sh.matchDate||'—');
     const detailTime=S(m.time||m.matchTime||sh.time||sh.matchTime||'—');
-    const dateLine='<div class="pub-line ks-date-time-line">📅 <b>التاريخ:</b> '+esc(detailDate)+' &nbsp; ⏰ <b>الوقت:</b> '+esc(detailTime)+'</div>';
-    const detailSummary='<div class="ks-public-summary sheet-public-summary">'+dateLine+'<div class="pub-line ks-goals-by-team">⚽ <b>مسجلو الأهداف حسب الفريق:</b> '+goals+'</div><div class="pub-line ks-cards-by-team">🟨🟥 <b>البطاقات حسب الفريق:</b> '+ct+'</div>'+bestPlayerLine+refereesLine+supervisorLine+'</div>';
-    return '<details class="ks-saved ks-match-disclosure"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+sheetNo+detailSummary+actions+'</div></details>';
+    const rawSequence=(typeof window.__manarKashofatNumberForMatch==='function')?window.__manarKashofatNumberForMatch(item.id,tid):0;
+    const displaySequence=String(Math.max(1,Number(rawSequence)||Number(sh.sheetNumber)||1)).padStart(2,'0');
+    const teamLogoMarkup=(ref,name)=>{
+      const t=team(ref);
+      const url=S(t?.logo||t?.logoUrl||t?.teamLogo||t?.image||t?.photo||'').trim();
+      const image=url
+        ?'<img class="ks-match-team-logo" src="'+esc(url)+'" alt="شعار '+esc(name)+'" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="ks-match-team-logo-fallback" hidden>⚽</span>'
+        :'<span class="ks-match-team-logo-fallback">⚽</span>';
+      return '<span class="ks-team-logo-wrap">'+image+'</span>';
+    };
+    const homeTeamTile='<span class="ks-match-team ks-match-home">'+teamLogoMarkup(homeRef,h)+'<span class="ks-match-team-name">'+esc(h)+'</span></span>';
+    const awayTeamTile='<span class="ks-match-team ks-match-away">'+teamLogoMarkup(awayRef,a)+'<span class="ks-match-team-name">'+esc(a)+'</span></span>';
+    const matchup='<span class="ks-matchup-title" dir="rtl"><span class="ks-matchup-teams">'+homeTeamTile+orderedScore+awayTeamTile+'</span><span class="ks-matchup-meta"><span class="ks-matchup-number">📋 رقم الكشف: <b>'+esc(displaySequence)+'</b></span><span>📅 '+esc(detailDate)+'</span><span>⏰ '+esc(detailTime)+'</span></span></span>';
+    const actions=can?'<div class="ks-saved-actions"><button class="btn blue" type="button" data-ks-edit="'+esc(sh.matchId)+'">✏️ تعديل الكشف</button><button class="btn danger" type="button" data-ks-delete="'+esc(sh.matchId)+'">🗑️ حذف الكشف</button></div>':'';
+    if(hasAdministrativeDecision){
+      const decisionDetails=typeof window.manarBuildAdministrativeSheetDetails==='function' ? window.manarBuildAdministrativeSheetDetails(sh,m,homeRef,awayRef,h,a) : '<div class="ks-public-summary"><div class="pub-line"><b>⚖️ نوع القرار الإداري:</b> '+esc(decisionTypeLabel)+(decisionTeamName?' — '+esc(decisionTeamName):'')+'</div></div>';
+      return '<details name="manar-match-sheet-disclosure" class="ks-saved ks-match-disclosure ks-admin-decision-saved"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+decisionDetails+actions+'</div></details>';
+    }
+    const detailSummary='<div class="ks-public-summary sheet-public-summary"><div class="pub-line ks-goals-by-team">⚽ <b>مسجلو الأهداف حسب الفريق:</b> '+goals+'</div><div class="pub-line ks-cards-by-team">🟨🟥 <b>البطاقات حسب الفريق:</b> '+ct+'</div>'+bestPlayerLine+refereesLine+supervisorLine+'</div>';
+    return '<details name="manar-match-sheet-disclosure" class="ks-saved ks-match-disclosure"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+detailSummary+actions+'</div></details>';
   }).join(''));
 }
 window.renderPlayerStatsDirect=renderPlayerStatsDirect;window.renderPublicSheetsFixed=renderSheetsDirect;
@@ -21797,6 +21820,77 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   #matchSheetsSection #ksReportsList .ks-match-disclosure-body{animation:none!important}
 }
 </style>
+
+
+<style id="kashofat-tournament-counter-logos-style">
+#matchSheetsSection #ksReportsList > details.ks-match-disclosure > summary.ks-match-disclosure-summary{
+  min-height:0!important;padding:10px 11px!important;align-items:center!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-title{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:center!important;gap:7px!important;min-width:0!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;color:#244d7c!important;line-height:1.3!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-teams{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+  align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important;direction:rtl!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-title .ks-match-team{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  min-width:0!important;width:100%!important;overflow:hidden!important;white-space:nowrap!important;
+  text-align:center!important;font-size:clamp(10px,3.1vw,13px)!important;line-height:1.3!important;
+}
+#matchSheetsSection #ksReportsList .ks-team-logo-wrap{
+  display:grid!important;place-items:center!important;flex:0 0 29px!important;width:29px!important;height:29px!important;
+  border:1px solid #d8e6f2!important;border-radius:50%!important;background:#fff!important;overflow:hidden!important;
+}
+#matchSheetsSection #ksReportsList .ks-match-team-logo{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;padding:2px!important;border-radius:50%!important;
+}
+#matchSheetsSection #ksReportsList .ks-match-team-logo-fallback{font-size:17px!important;line-height:1!important}
+#matchSheetsSection #ksReportsList .ks-match-team-name{
+  display:block!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;word-break:normal!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-meta{
+  display:flex!important;flex-flow:row wrap!important;align-items:center!important;justify-content:center!important;
+  gap:4px 9px!important;width:100%!important;min-width:0!important;color:#60758c!important;
+  font-size:10px!important;font-weight:800!important;line-height:1.4!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-meta>span{
+  display:inline-flex!important;align-items:center!important;gap:3px!important;white-space:nowrap!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-meta .ks-matchup-number{
+  padding:3px 7px!important;border:1px solid #f1d99c!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#fff8e8,#fff1cf)!important;color:#865b0b!important;
+}
+#matchSheetsSection #ksReportsList .ks-matchup-meta .ks-matchup-number b{color:#a65c00!important;font-weight:950!important}
+@media(max-width:420px){
+  #matchSheetsSection #ksReportsList > details.ks-match-disclosure > summary.ks-match-disclosure-summary{padding:8px!important;gap:5px!important}
+  #matchSheetsSection #ksReportsList .ks-team-logo-wrap{flex-basis:23px!important;width:23px!important;height:23px!important}
+  #matchSheetsSection #ksReportsList .ks-match-team-logo-fallback{font-size:14px!important}
+  #matchSheetsSection #ksReportsList .ks-matchup-meta{gap:3px 6px!important;font-size:9px!important}
+  #matchSheetsSection #ksReportsList .ks-matchup-title .ks-score-team-order-fixed{min-width:52px!important;padding:4px 5px!important;font-size:12px!important}
+}
+</style>
+<script id="kashofat-exclusive-open-sheet-fallback">
+(function(){
+  'use strict';
+  document.addEventListener('click',function(event){
+    const summary=event.target&&event.target.closest?event.target.closest('#matchSheetsSection #ksReportsList summary.ks-match-disclosure-summary'):null;
+    if(!summary)return;
+    const root=document.getElementById('ksReportsList');
+    const selected=summary.parentElement;
+    window.setTimeout(function(){
+      if(!root||!selected||!selected.open)return;
+      root.querySelectorAll('details.ks-match-disclosure[open]').forEach(function(item){
+        if(item!==selected)item.open=false;
+      });
+    },0);
+  },true);
+})();
+</script>
 
 </body>
 </html>
