@@ -1003,6 +1003,22 @@ body>header #platformDescriptionText{
   #players .ppc-avatar{width:78px!important;height:78px!important;flex-basis:78px!important}
 }
 </style>
+
+<style id="manar-referee-live-search-v1">
+#referees .referee-search-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px;align-items:end;margin:12px 0 16px;padding:13px;border:1px solid #d8e7f1;border-radius:15px;background:linear-gradient(135deg,#f4faff,#f3fcfa)}
+#referees .referee-search-field{min-width:0;text-align:right}
+#referees .referee-search-field label{display:block;margin:0 0 6px;font-weight:900;color:#24516b}
+#referees .referee-search-field input{width:100%;min-width:0;min-height:44px;border:1px solid #b9d0df;border-radius:11px;padding:10px 12px;background:#fff}
+#referees .referee-search-button,#referees .referee-search-reset{min-height:44px;padding:9px 14px;border:0;border-radius:11px;font-weight:900;cursor:pointer;white-space:nowrap}
+#referees .referee-search-button{background:linear-gradient(135deg,#087fbd,#1269aa);color:#fff;box-shadow:0 4px 10px #087fbd33}
+#referees .referee-search-reset{background:#e5eef5;color:#31566e;border:1px solid #c9d9e5}
+#referees .referee-name-suggestions{display:none;max-height:190px;overflow:auto;margin-top:8px;padding:8px;border:1px solid #b8d8e9;border-radius:12px;background:#f5fbff;box-shadow:0 5px 15px #16415c14;text-align:right}
+#referees .referee-suggestion-heading{margin:0 0 6px;color:#1b668c;font-weight:900;font-size:12px}
+#referees .referee-suggestion-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:5px;border-radius:9px;background:#fff;border:1px solid #dceaf2;color:#203d50;font-weight:800}
+#referees .referee-suggestion-item small{flex:0 0 auto;padding:3px 7px;border-radius:999px;background:#fff1d6;color:#855400;font-size:10px}
+#referees .referee-suggestion-empty{padding:9px;border-radius:8px;background:#fff;color:#64748b;font-size:12px}
+@media(max-width:600px){#referees .referee-search-tools{grid-template-columns:1fr 1fr;gap:8px;padding:10px}#referees .referee-search-field{grid-column:1/-1}#referees .referee-search-button,#referees .referee-search-reset{width:100%}#referees .referee-grid{grid-template-columns:1fr}}
+</style>
 </head><body>
 <div id="pdfGenerationProgress" aria-live="polite"><div class="pdf-progress-box"><div class="pdf-progress-icon">PDF</div><div class="pdf-progress-title">جاري تجهيز ملف PDF</div><div class="pdf-progress-text" id="pdfProgressText">يتم تجهيز الأرشيف، يرجى الانتظار...</div><div class="pdf-progress-track"><div class="pdf-progress-fill" id="pdfProgressFill"></div></div><div class="pdf-progress-percent" id="pdfProgressPercent">0%</div><div class="pdf-progress-note">لا تغلق الصفحة حتى يكتمل التحميل</div></div></div>
 
@@ -1170,7 +1186,7 @@ body>header #platformDescriptionText{
     <div id="h2hSummary" class="h2h-summary">اختر الفريقين لعرض تاريخ المواجهات.</div>
     <div id="h2hResults" class="h2h-results"><div class="empty">لم يتم اختيار فريقين بعد.</div></div>
   </div>
-</section><section class="page" id="referees"><div class="section-page-title"><h2>⚖️ حكام رابطة المنار</h2><span class="badge">السجل الرسمي للحكام</span></div><div class="card admin-only" data-perm="referees" id="adminOnlyRefereeForm" style="display:none"><div style="font-weight:800;color:#075985;margin-bottom:10px">🔐 إدخال بيانات الحكم — للمدير فقط</div><div class="form-grid referee-entry-vertical"><div class="form-group"><label for="refereeName">اسم الحكم</label><input id="refereeName" placeholder="أدخل اسم الحكم" type="text"/></div><div class="form-group"><label for="refereeAge">العمر</label><input id="refereeAge" max="120" min="1" placeholder="أدخل العمر" type="number"/></div><div class="form-group"><label for="refereePhoto">صورة الحكم</label><input accept="image/*" class="referee-photo-input" id="refereePhoto" type="file"/></div></div><button class="btn btn-primary" onclick="addManarReferee()">➕ إضافة الحكم</button></div><div class="card referee-directory-card"><div class="section-title"><h3 style="margin:0">⚖️ حكام رابطة المنار</h3><span class="badge referee-count-badge" id="refereeCount">0 حكم</span></div><div class="referee-subtitle">👤 قائمة حكام الرابطة</div><div class="referee-grid" id="refereesTableBody"></div></div></section>
+</section><section class="page" id="referees"><div class="section-page-title"><h2>⚖️ حكام رابطة المنار</h2><span class="badge">السجل الرسمي للحكام</span></div><div class="card admin-only" data-perm="referees" id="adminOnlyRefereeForm" style="display:none"><div style="font-weight:800;color:#075985;margin-bottom:10px">🔐 إدخال بيانات الحكم — للمدير فقط</div><div class="form-grid referee-entry-vertical"><div class="form-group"><label for="refereeName">اسم الحكم</label><input id="refereeName" autocomplete="off" placeholder="أدخل اسم الحكم" type="text"/><div id="refereeNameSuggestions" class="referee-name-suggestions" aria-live="polite"></div></div><div class="form-group"><label for="refereeAge">العمر</label><input id="refereeAge" max="120" min="1" placeholder="أدخل العمر" type="number"/></div><div class="form-group"><label for="refereePhoto">صورة الحكم</label><input accept="image/*" class="referee-photo-input" id="refereePhoto" type="file"/></div></div><button class="btn btn-primary" onclick="addManarReferee()">➕ إضافة الحكم</button></div><div class="card referee-directory-card"><div class="section-title"><h3 style="margin:0">⚖️ حكام رابطة المنار</h3><span class="badge referee-count-badge" id="refereeCount">0 حكم</span></div><div class="referee-subtitle">👤 قائمة حكام الرابطة</div><div class="referee-search-tools"><div class="referee-search-field"><input id="refereeDirectorySearch" type="search" aria-label="بحث" placeholder="" autocomplete="off"/></div></div><div class="referee-grid" id="refereesTableBody"></div></div></section>
 <script>
 const AUTH_KEY='manar_auth_v2';
 const USERS_KEY='manar_users_v3';
@@ -5444,13 +5460,51 @@ const KEY='manar_referees_v1';
 function data(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
 function save(a){localStorage.setItem(KEY,JSON.stringify(a));if(typeof window.__manarFirebaseSaveKey==='function')window.__manarFirebaseSaveKey(KEY)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function normalizeRefereeName(value){
+ return String(value||'').normalize('NFKC').toLocaleLowerCase('ar')
+  .replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+}
+function updateRefereeNameSuggestions(){
+ const input=document.getElementById('refereeName'),box=document.getElementById('refereeNameSuggestions');
+ if(!input||!box)return;
+ const query=normalizeRefereeName(input.value);
+ if(!query){box.innerHTML='';box.style.display='none';return;}
+ const matches=data().filter(x=>x&&normalizeRefereeName(x.name).startsWith(query))
+  .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
+ if(!matches.length){box.innerHTML='';box.style.display='none';return;}
+ box.innerHTML=matches.map(x=>
+  '<div class="referee-suggestion-item"><span>⚖️ '+esc(x.name)+'</span></div>'
+ ).join('');
+ box.style.display='block';
+}
 let editingRefereeId=null;
-window.addManarReferee=function(){if(typeof hasPermission==='function'&&!hasPermission('referees')){alert('إدارة حكام الرابطة متاحة للمدير أو لمن منحه صلاحية الحكام.');return}const n=document.getElementById('refereeName').value.trim(),a=Number(document.getElementById('refereeAge').value),file=document.getElementById('refereePhoto').files[0];if(!n){alert('يرجى إدخال اسم الحكم');return}if(!a||a<1||a>120){alert('يرجى إدخال عمر صحيح');return}const d=data();if(d.some(x=>x.name.trim()===n&&x.id!==editingRefereeId)){alert('هذا الحكم موجود مسبقًا');return}const finish=(photo)=>{if(editingRefereeId){const x=d.find(x=>x.id===editingRefereeId);if(x){x.name=n;x.age=a;if(photo!==null)x.photo=photo}editingRefereeId=null;auditAdd('تعديل','referees',`تم تعديل بيانات الحكم «${n}».`);}else{d.push({id:Date.now(),name:n,age:a,photo:photo||''});auditAdd('إضافة','referees',`تمت إضافة الحكم «${n}».`);}save(d);document.getElementById('refereeName').value='';document.getElementById('refereeAge').value='';document.getElementById('refereePhoto').value='';document.querySelector('#referees .btn-primary').textContent='➕ إضافة الحكم';renderManarReferees()};if(file){const r=new FileReader();r.onload=()=>finish(r.result);r.readAsDataURL(file)}else finish(null)};
-window.editManarReferee=function(id){if(typeof hasPermission==='function'&&!hasPermission('referees')){alert('إدارة حكام الرابطة متاحة للمدير أو لمن منحه صلاحية الحكام.');return}const x=data().find(x=>x.id===id);if(!x)return;editingRefereeId=id;document.getElementById('refereeName').value=x.name;document.getElementById('refereeAge').value=x.age;document.getElementById('refereePhoto').value='';document.querySelector('#referees .btn-primary').textContent='💾 حفظ التعديل';document.getElementById('refereeName').focus()};
-window.deleteManarReferee=function(id){if(typeof hasPermission==='function'&&!hasPermission('referees')){alert('إدارة حكام الرابطة متاحة للمدير أو لمن منحه صلاحية الحكام.');return}if(confirm('هل تريد حذف الحكم؟')){const removed=data().find(x=>x.id===id);save(data().filter(x=>x.id!==id));auditAdd('حذف','referees',`تم حذف الحكم «${removed?.name||id}».`);if(editingRefereeId===id){editingRefereeId=null;document.getElementById('refereeName').value='';document.getElementById('refereeAge').value='';document.querySelector('#referees .btn-primary').textContent='➕ إضافة الحكم'}renderManarReferees()}};
-window.renderManarReferees=function(){const b=document.getElementById('refereesTableBody');if(!b)return;const d=data().slice().sort((a,b)=>Number(b.age||0)-Number(a.age||0));const c=document.getElementById('refereeCount');if(c)c.textContent=d.length+' حكم';b.innerHTML=d.length?d.map((x,i)=>`<div class="referee-card"><div class="referee-card-top"><div class="referee-number">${i+1}</div><div class="referee-photo-wrap">${x.photo?`<img loading="lazy" decoding="async" class="referee-photo" src="${x.photo}" alt="صورة ${esc(x.name)}">`:'<span class="referee-photo-placeholder">⚖️</span>'}</div><div class="referee-main"><div class="referee-name">${esc(x.name)}</div><div class="referee-role">حكم في رابطة المنار</div></div></div><div class="referee-info"><span class="referee-info-item">🎂 <b>العمر</b><strong>${x.age}</strong> سنة</span><span class="referee-status">● حكم معتمد</span></div><div class="referee-actions" data-perm="referees"><button type="button" class="referee-edit" onclick="editManarReferee(${x.id})">✏️ تعديل</button><button type="button" class="referee-delete" onclick="deleteManarReferee(${x.id})">🗑️ حذف</button></div></div>`).join(''):'<div class="referee-empty"><div class="referee-empty-icon">⚖️</div><b>لا يوجد حكام مضافون حتى الآن</b><span>سيظهر الحكام هنا بشكل مرتب بعد إضافتهم.</span></div>';if(typeof applyPermissions==='function')applyPermissions()};
+window.addManarReferee=function(){if(typeof hasPermission==='function'&&!hasPermission('referees')){alert('إدارة حكام الرابطة متاحة للمدير أو لمن منحه صلاحية الحكام.');return}const n=document.getElementById('refereeName').value.trim(),a=Number(document.getElementById('refereeAge').value),file=document.getElementById('refereePhoto').files[0];if(!n){alert('يرجى إدخال اسم الحكم');return}if(!a||a<1||a>120){alert('يرجى إدخال عمر صحيح');return}const d=data();if(d.some(x=>x.name.trim()===n&&x.id!==editingRefereeId)){alert('هذا الحكم موجود مسبقًا');return}const finish=(photo)=>{if(editingRefereeId){const x=d.find(x=>x.id===editingRefereeId);if(x){x.name=n;x.age=a;if(photo!==null)x.photo=photo}editingRefereeId=null;auditAdd('تعديل','referees',`تم تعديل بيانات الحكم «${n}».`);}else{d.push({id:Date.now(),name:n,age:a,photo:photo||''});auditAdd('إضافة','referees',`تمت إضافة الحكم «${n}».`);}save(d);document.getElementById('refereeName').value='';document.getElementById('refereeAge').value='';document.getElementById('refereePhoto').value='';document.querySelector('#referees .btn-primary').textContent='➕ إضافة الحكم';updateRefereeNameSuggestions();renderManarReferees()};if(file){const r=new FileReader();r.onload=()=>finish(r.result);r.readAsDataURL(file)}else finish(null)};
+window.editManarReferee=function(id){if(typeof hasPermission==='function'&&!hasPermission('referees')){alert('إدارة حكام الرابطة متاحة للمدير أو لمن منحه صلاحية الحكام.');return}const x=data().find(x=>x.id===id);if(!x)return;editingRefereeId=id;document.getElementById('refereeName').value=x.name;document.getElementById('refereeAge').value=x.age;document.getElementById('refereePhoto').value='';document.querySelector('#referees .btn-primary').textContent='💾 حفظ التعديل';updateRefereeNameSuggestions();document.getElementById('refereeName').focus()};
+window.deleteManarReferee=function(id){if(typeof hasPermission==='function'&&!hasPermission('referees')){alert('إدارة حكام الرابطة متاحة للمدير أو لمن منحه صلاحية الحكام.');return}if(confirm('هل تريد حذف الحكم؟')){const removed=data().find(x=>x.id===id);save(data().filter(x=>x.id!==id));auditAdd('حذف','referees',`تم حذف الحكم «${removed?.name||id}».`);if(editingRefereeId===id){editingRefereeId=null;document.getElementById('refereeName').value='';document.getElementById('refereeAge').value='';document.querySelector('#referees .btn-primary').textContent='➕ إضافة الحكم';updateRefereeNameSuggestions()}renderManarReferees()}};
+window.renderManarReferees=function(){
+ const b=document.getElementById('refereesTableBody');if(!b)return;
+ const all=data().slice().sort((a,b)=>Number(b.age||0)-Number(a.age||0));
+ const search=document.getElementById('refereeDirectorySearch');
+ const query=normalizeRefereeName(search?.value||'');
+ const d=query?all.filter(x=>normalizeRefereeName(x.name).startsWith(query)):all;
+ const c=document.getElementById('refereeCount');
+ if(c)c.textContent=query?(d.length+' من '+all.length+' حكم'):(all.length+' حكم');
+ b.innerHTML=d.length?d.map((x,i)=>`<div class="referee-card"><div class="referee-card-top"><div class="referee-number">${i+1}</div><div class="referee-photo-wrap">${x.photo?`<img loading="lazy" decoding="async" class="referee-photo" src="${x.photo}" alt="صورة ${esc(x.name)}">`:'<span class="referee-photo-placeholder">⚖️</span>'}</div><div class="referee-main"><div class="referee-name">${esc(x.name)}</div><div class="referee-role">حكم في رابطة المنار</div></div></div><div class="referee-info"><span class="referee-info-item">🎂 <b>العمر</b><strong>${x.age}</strong> سنة</span><span class="referee-status">● حكم معتمد</span></div><div class="referee-actions" data-perm="referees"><button type="button" class="referee-edit" onclick="editManarReferee(${x.id})">✏️ تعديل</button><button type="button" class="referee-delete" onclick="deleteManarReferee(${x.id})">🗑️ حذف</button></div></div>`).join(''):
+  (query?'':'<div class="referee-empty"><div class="referee-empty-icon">⚖️</div><b>لا يوجد حكام مضافون حتى الآن</b></div>');
+ if(typeof applyPermissions==='function')applyPermissions();
+};
+window.clearManarRefereeSearch=function(){const e=document.getElementById('refereeDirectorySearch');if(e)e.value='';window.renderManarReferees();};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.activeElement&&(document.activeElement.id==='refereeName'||document.activeElement.id==='refereeAge'))addManarReferee()});
-document.addEventListener('DOMContentLoaded',renderManarReferees);
+document.addEventListener('DOMContentLoaded',function(){
+ renderManarReferees();
+ const directorySearch=document.getElementById('refereeDirectorySearch');
+ if(directorySearch){
+  directorySearch.addEventListener('input',renderManarReferees);
+  directorySearch.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renderManarReferees();}});
+ }
+ const nameInput=document.getElementById('refereeName');
+ if(nameInput){nameInput.addEventListener('input',updateRefereeNameSuggestions);nameInput.addEventListener('focus',updateRefereeNameSuggestions);}
+});
 })();
 </script><script id="ordered-home-sections-js">
 /* فتح الأيقونات مباشرة داخل القسم المطلوب، دون المرور بالواجهة الرئيسية */
@@ -19894,18 +19948,36 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
     });
     return {goals,yellow,red,awards,appearances:appearances.size};
   }
-  function tournamentParticipationCount(player,sourceSheets){
+  function tournamentParticipationCount(player){
     const all=A(window.db?.players), teams=A(window.db?.teams), tournaments=A(window.db?.tournaments);
     const ids=new Set([S(player?.id)]); let changed=true;
+    // ربط سجلات اللاعب المنسوخة بسجلها الأصلي حتى تُجمع بطولاته دون تكرار.
     while(changed){changed=false;all.forEach(x=>{const id=S(x?.id),src=S(x?.sourcePlayerId||'');if(ids.has(id)&&src&&!ids.has(src)){ids.add(src);changed=true}if(src&&ids.has(src)&&id&&!ids.has(id)){ids.add(id);changed=true}})}
-    const played=new Set();
-    all.filter(x=>ids.has(S(x?.id))).forEach(record=>{
-      const tm=teams.find(t=>S(t.id)===S(record.teamId)); if(!tm)return;
-      const tid=S(tm.tournamentId); if(!tid||played.has(tid))return;
-      const stats=statsFor(record,tm.id,tid,sourceSheets);
-      if(stats.appearances>0)played.add(tid);
+    const registered=new Set();
+    const addTournament=value=>{
+      const raw=typeof value==='object'&&value!==null?(value.id??value.tournamentId??value.tournamentID??value.tournament_id??value.name??value.title??''):value;
+      const key=S(raw);if(!key)return;
+      const tour=tournaments.find(t=>S(t.id)===key||norm(t.name??t.title)===norm(key));
+      if(tour)registered.add(S(tour.id||key));
+    };
+    all.filter(record=>ids.has(S(record?.id))).forEach(record=>{
+      const rawTeam=record?.teamId??record?.teamID??record?.team_id??record?.team??'';
+      const teamRef=rawTeam&&typeof rawTeam==='object'?S(rawTeam.id??rawTeam.teamId??rawTeam.teamID??rawTeam.team_id??rawTeam.name??''):S(rawTeam);
+      const tm=teams.find(t=>S(t.id)===teamRef)||teams.find(t=>norm(t.name)===norm(teamRef));
+      // مجرد تسجيل اللاعب ضمن فريق البطولة يكفي لاحتسابه مشاركًا، حتى قبل أول مباراة.
+      addTournament(tm?.tournamentId??tm?.tournamentID??tm?.tournament_id??tm?.tourId??'');
+      // دعم السجلات التي تحفظ معرّف البطولة مباشرةً، بما فيها السجلات القديمة.
+      addTournament(record?.tournamentId??record?.tournamentID??record?.tournament_id??record?.tourId??record?.tournament??'');
     });
-    return played.size;
+    // الاحتفاظ بمشاركة اللاعب في البطولة السابقة عند نقله إلى فريق آخر.
+    try{
+      const transfers=JSON.parse(localStorage.getItem('manar_player_transfers_v1')||'[]');
+      A(transfers).filter(x=>ids.has(S(x?.playerId))).forEach(x=>{
+        addTournament(x?.previousTournamentId??'');
+        addTournament(x?.currentTournamentId??'');
+      });
+    }catch(e){}
+    return registered.size;
   }
   function renderCards(box,players,team,tournament){
     if(!box)return;
@@ -19917,7 +19989,7 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
     const total=players.reduce((sum,p)=>sum+(statMap.get(S(p.id))?.goals||0),0);
     const cards=players.map((p,i)=>{
       const st=statMap.get(S(p.id))||{goals:0,yellow:0,red:0,awards:0,appearances:0};
-      const tournamentsPlayed=tournamentParticipationCount(p,sourceSheets);
+      const tournamentsPlayed=tournamentParticipationCount(p);
       const shirtNumber=S(p.number??p.shirtNumber??p.jerseyNumber??p.jerseyNo??p.playerNumber??p.no??'').trim();
       const position=S(p.position||'').trim()|| (shirtNumber==='1'?'حارس مرمى':'لاعب');
       const teamLogoMarkup=(()=>{try{if(typeof window.logoHtml==='function')return window.logoHtml(team.id,true);}catch(e){}const src=S(team.logo??team.logoUrl??team.image??team.imageUrl??team.photo??'');return src&&/^(https?:\/\/|data:image\/)/i.test(src)?'<img loading="lazy" decoding="async" class="ppc-team-logo-img" src="'+E(src)+'" alt="">':'<span class="ppc-team-logo-fallback" aria-hidden="true">⚽</span>';})();
@@ -19928,7 +20000,7 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
       const awardCount=manualLabels.length+st.awards;
       const award=manualLabels.map(x=>'<span class="ppc-award-chip">🏅 '+E(x)+'</span>').join('')+(st.awards?'<span class="ppc-award-chip">⭐ أفضل لاعب في المباراة × '+st.awards+'</span>':'');
       const awardContent=award||'<span class="ppc-award-empty">لا توجد جوائز فردية مسجلة بعد</span>';
-      return '<article class="ppc-card"><div class="ppc-hero"><div class="ppc-topline"><span class="ppc-index">بطاقة لاعب '+(i+1)+'</span>'+teamBrand+'<span class="ppc-number-wrap"><b class="ppc-number">'+E(shirtNumber||'—')+'</b><small>رقم القميص</small></span></div><div class="ppc-main">'+avatar(p)+'<div class="ppc-copy"><h4>'+E(p.name||'لاعب')+'</h4><div class="ppc-team">'+E(position)+'</div><div class="ppc-tour">🏆 '+E(tournament.name||tournament.title||'البطولة')+'</div></div></div></div><div class="ppc-body"><div class="ppc-stats"><div class="ppc-stat goals"><strong>'+st.goals+'</strong><span>الأهداف</span></div><div class="ppc-stat yellow"><strong>'+st.yellow+'</strong><span>صفراء</span></div><div class="ppc-stat red"><strong>'+st.red+'</strong><span>حمراء</span></div><div class="ppc-stat awards"><strong>'+awardCount+'</strong><span>الجوائز</span></div><div class="ppc-stat tournaments"><strong>'+tournamentsPlayed+'</strong><span>البطولات التي شارك فيها</span></div></div><div class="ppc-awards"><b>🏅 الجوائز الفردية</b>'+awardContent+'</div>'+actions+'</div><div class="ppc-foot">المنصة الرياضية · الأهداف والبطاقات من كشوفات المباريات</div></article>';
+      return '<article class="ppc-card"><div class="ppc-hero"><div class="ppc-topline"><span class="ppc-index">بطاقة لاعب '+(i+1)+'</span>'+teamBrand+'<span class="ppc-number-wrap"><b class="ppc-number">'+E(shirtNumber||'—')+'</b><small>رقم القميص</small></span></div><div class="ppc-main">'+avatar(p)+'<div class="ppc-copy"><h4>'+E(p.name||'لاعب')+'</h4><div class="ppc-team">'+E(position)+'</div><div class="ppc-tour">🏆 '+E(tournament.name||tournament.title||'البطولة')+'</div></div></div></div><div class="ppc-body"><div class="ppc-stats"><div class="ppc-stat goals"><strong>'+st.goals+'</strong><span>الأهداف</span></div><div class="ppc-stat yellow"><strong>'+st.yellow+'</strong><span>صفراء</span></div><div class="ppc-stat red"><strong>'+st.red+'</strong><span>حمراء</span></div><div class="ppc-stat awards"><strong>'+awardCount+'</strong><span>الجوائز</span></div><div class="ppc-stat tournaments" title="يُحتسب اللاعب مشاركًا بمجرد تسجيل اسمه ضمن فريق في البطولة"><strong>'+tournamentsPlayed+'</strong><span>البطولات التي شارك فيها</span></div></div><div class="ppc-awards"><b>🏅 الجوائز الفردية</b>'+awardContent+'</div>'+actions+'</div><div class="ppc-foot">المنصة الرياضية · الأهداف والبطاقات من كشوفات المباريات</div></article>';
     }).join('');
     box.innerHTML='<div class="players-profile-summary"><span>⚽ مجموع أهداف '+E(team.name||'الفريق')+'</span><strong>'+total+'</strong><span>'+players.length+' لاعب</span></div><div class="players-profile-grid">'+cards+'</div>';
   }
