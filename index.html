@@ -1186,7 +1186,7 @@ body>header #platformDescriptionText{
     <div id="h2hSummary" class="h2h-summary">اختر الفريقين لعرض تاريخ المواجهات.</div>
     <div id="h2hResults" class="h2h-results"><div class="empty">لم يتم اختيار فريقين بعد.</div></div>
   </div>
-</section><section class="page" id="referees"><div class="section-page-title"><h2>⚖️ حكام رابطة المنار</h2><span class="badge">السجل الرسمي للحكام</span></div><div class="card admin-only" data-perm="referees" id="adminOnlyRefereeForm" style="display:none"><div style="font-weight:800;color:#075985;margin-bottom:10px">🔐 إدخال بيانات الحكم — للمدير فقط</div><div class="form-grid referee-entry-vertical"><div class="form-group"><label for="refereeName">اسم الحكم</label><input id="refereeName" autocomplete="off" placeholder="أدخل اسم الحكم" type="text"/><div id="refereeNameSuggestions" class="referee-name-suggestions" aria-live="polite"></div></div><div class="form-group"><label for="refereeAge">العمر</label><input id="refereeAge" max="120" min="1" placeholder="أدخل العمر" type="number"/></div><div class="form-group"><label for="refereePhoto">صورة الحكم</label><input accept="image/*" class="referee-photo-input" id="refereePhoto" type="file"/></div></div><button class="btn btn-primary" onclick="addManarReferee()">➕ إضافة الحكم</button></div><div class="card referee-directory-card"><div class="section-title"><h3 style="margin:0">⚖️ حكام رابطة المنار</h3><span class="badge referee-count-badge" id="refereeCount">0 حكم</span></div><div class="referee-subtitle">👤 قائمة حكام الرابطة</div><div class="referee-search-tools"><div class="referee-search-field"><input id="refereeDirectorySearch" type="search" aria-label="بحث" placeholder="" autocomplete="off"/></div></div><div class="referee-grid" id="refereesTableBody"></div></div></section>
+</section><section class="page" id="referees"><div class="section-page-title"><h2>⚖️ حكام رابطة المنار</h2><span class="badge">السجل الرسمي للحكام</span></div><div class="card admin-only" data-perm="referees" id="adminOnlyRefereeForm" style="display:none"><div style="font-weight:800;color:#075985;margin-bottom:10px">🔐 إدخال بيانات الحكم — للمدير فقط</div><div class="form-grid referee-entry-vertical"><div class="form-group"><label for="refereeName">اسم الحكم</label><input id="refereeName" autocomplete="off" placeholder="أدخل اسم الحكم" type="text"/><div id="refereeNameSuggestions" class="referee-name-suggestions" aria-live="polite"></div></div><div class="form-group"><label for="refereeAge">العمر</label><input id="refereeAge" max="120" min="1" placeholder="أدخل العمر" type="number"/></div><div class="form-group"><label for="refereePhoto">صورة الحكم</label><input accept="image/*" class="referee-photo-input" id="refereePhoto" type="file"/></div></div><button class="btn btn-primary" onclick="addManarReferee()">➕ إضافة الحكم</button></div><div class="card referee-directory-card"><div class="section-title"><h3 style="margin:0">⚖️ حكام رابطة المنار</h3><span class="badge referee-count-badge" id="refereeCount">0 حكم</span></div><div class="referee-subtitle">👤 قائمة حكام الرابطة</div><div class="referee-search-tools"><div class="referee-search-field"><label for="refereeDirectorySearch">🔎 البحث عن اسم حكم</label><input id="refereeDirectorySearch" type="search" aria-label="البحث عن اسم حكم" placeholder="" autocomplete="off"/></div></div><div class="referee-grid" id="refereesTableBody"></div></div></section>
 <script>
 const AUTH_KEY='manar_auth_v2';
 const USERS_KEY='manar_users_v3';
@@ -8341,7 +8341,13 @@ if(localStorage.getItem(VERSION_KEY)!=='1'){
 const $=id=>document.getElementById(id), A=v=>Array.isArray(v)?v:[], S=v=>String(v??'');
 const esc=v=>S(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 const db=()=>window.db||{tournaments:[],teams:[],players:[],matches:[]};
-const tours=()=>A(db().tournaments).filter(t=>t&&t.archived!==true&&S(t.status)!=='archived');
+const tours=()=>A(db().tournaments).filter(t=>{
+ const status=S(t?.status).toLowerCase(),completion=S(t?.completionState).toLowerCase();
+ if(!t)return false;
+ if(t.archived===false||status==='active'||completion==='active')return true;
+ const hasArchiveRecord=A(db().archives).some(a=>S(a?.tournament?.id??a?.original?.id??a?.tournamentId)===S(t.id));
+ return !(t.archived===true||status==='archived'||hasArchiveRecord);
+});
 const teams=()=>A(db().teams), players=()=>A(db().players), matches=()=>A(db().matches);
 const tObj=id=>teams().find(t=>S(t.id)===S(id)||S(t.name)===S(id));
 const tName=id=>tObj(id)?.name||S(id)||'الفريق';
@@ -8470,7 +8476,7 @@ function refs(){let r=[];try{r=JSON.parse(localStorage.getItem('manar_referees_v
 function fillRefs(saved){for(let i=1;i<=4;i++){const el=$('ksRef'+i);if(!el)continue;const old=S(saved?.['referee'+i]??saved?.referees?.[i-1]);el.innerHTML='<option value="">'+(i===4?'اختر الحكم الرابع (اختياري)':'اختر الحكم '+i)+'</option>'+refs().map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('');if([...el.options].some(o=>o.value===old))el.value=old;} updateRefereeOptions()}
 function updateRefereeOptions(){const chosen=new Set();for(let i=1;i<=4;i++){const v=S($('ksRef'+i)?.value);if(v)chosen.add(v)}for(let i=1;i<=4;i++){const el=$('ksRef'+i);if(!el)continue;const own=S(el.value);[...el.options].forEach(o=>{if(!o.value)return;o.disabled=chosen.has(o.value)&&o.value!==own})}}
 function validateReferees(){const vals=[1,2,3,4].map(i=>S($('ksRef'+i)?.value)).filter(Boolean);return new Set(vals).size===vals.length}
-function fillTours(){const s=$('ksTournament');if(!s)return;const old=s.value;s.innerHTML='<option value="">اختر البطولة</option>'+tours().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name||t.title||'بطولة')+'</option>').join('');if([...s.options].some(o=>o.value===old))s.value=old}
+function fillTours(){const s=$('ksTournament');if(!s)return;const old=s.value;const html='<option value="">اختر البطولة</option>'+tours().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name||t.title||'بطولة')+'</option>').join('');if(s.innerHTML!==html){s.innerHTML=html;if([...s.options].some(o=>o.value===old))s.value=old;}}
 function fillMatches(){const s=$('ksMatch'),tid=S($('ksTournament')?.value);if(!s)return;s.innerHTML='<option value="">اختر مباراة منتهية</option>';s.disabled=!tid;if(!tid)return;const savedIds=new Set(rows().map(x=>S(x.matchId)));matches().forEach((m,i)=>{if(!finished(m)||tourId(m)!==tid||savedIds.has(mid(m,i)))return;const o=document.createElement('option');o.value=mid(m,i);o.textContent=tName(teamId(m,'home'))+' '+Number(m.hg??m.homeGoals??m.homeScore??0)+' - '+Number(m.ag??m.awayGoals??m.awayScore??0)+' '+tName(teamId(m,'away'))+' — '+S(m.date||'');s.appendChild(o)})}
 function renderPending(){const b=$('ksPending'),tid=S($('ksTournament')?.value);if(!b)return;if(!tid){b.innerHTML='<div class="ks-empty">🏆 اختر البطولة لعرض المباريات المنتهية التي تحتاج إلى كشف.</div>';return}const saved=new Set(rows().map(s=>S(s.matchId)));const list=matches().map((m,i)=>({m,i})).filter(x=>finished(x.m)&&tourId(x.m)===tid&&!saved.has(mid(x.m,x.i)));if(!list.length){b.innerHTML='<div class="ks-empty">✅ لا توجد مباريات منتهية بانتظار إنشاء كشف.</div>';return}b.innerHTML=list.map(x=>'<div class="ks-match-card"><div class="ks-match-title">'+esc(tName(teamId(x.m,'home')))+' <b>'+Number(x.m.hg??x.m.homeGoals??x.m.homeScore??0)+' — '+Number(x.m.ag??x.m.awayGoals??x.m.awayScore??0)+'</b> '+esc(tName(teamId(x.m,'away')))+'</div><div class="ks-meta"><span>📅 '+esc(x.m.date||'—')+'</span><span>⏰ '+esc(x.m.time||'—')+'</span><span>🏟️ '+esc(x.m.stadium||'—')+'</span></div>'+(canManage()?'<button class="btn blue" type="button" data-ks-open="'+esc(mid(x.m,x.i))+'">➕ إنشاء الكشف</button>':'')+'</div>').join('')}
 let active='',cards=[],editing=false;
@@ -9737,7 +9743,15 @@ start();
     });
     return [...map.values()];
   }
-  function isArchivedTournament(t){return !!(t&&(t.archived===true||S(t.status)==='archived'||A(DB().archives).some(a=>S(a?.tournament?.id??a?.original?.id??a?.tournamentId)===S(t.id))))}
+  function isArchivedTournament(t){
+    if(!t)return false;
+    const status=S(t.status).toLowerCase();
+    const completion=S(t.completionState).toLowerCase();
+    /* الحالة النشطة الحالية تتقدم على علامات الأرشفة القديمة المتبقية في السجل. */
+    if(t.archived===false||status==='active'||completion==='active')return false;
+    if(t.archived===true||status==='archived')return true;
+    return A(DB().archives).some(a=>S(a?.tournament?.id??a?.original?.id??a?.tournamentId)===S(t.id));
+  }
   function tournaments(){return A(DB().tournaments).filter(t=>t&&!isArchivedTournament(t))}
   function teams(){return A(DB().teams)}
   function players(){return A(DB().players)}
@@ -9770,10 +9784,14 @@ start();
     if(!sel)return;
     const old=S(sel.value);
     const ts=tournaments();
-    sel.innerHTML='<option value="">اختر البطولة</option>'+
+    const html='<option value="">اختر البطولة</option>'+
       ts.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name||t.title||'بطولة')+'</option>').join('');
-    if([...sel.options].some(o=>S(o.value)===old))sel.value=old;
-    else if(ts.length===1)sel.value=S(ts[0].id);
+    /* لا تعِد إنشاء خيارات المنتقي عند كل إعادة تحديث؛ ذلك يزعج منتقي Android الأصلي. */
+    if(sel.innerHTML!==html){
+      sel.innerHTML=html;
+      if([...sel.options].some(o=>S(o.value)===old))sel.value=old;
+      else if(ts.length===1)sel.value=S(ts[0].id);
+    }
   }
   function card(sh){
     const m=matchOf(sh);
@@ -9826,6 +9844,8 @@ start();
     const box=document.getElementById('ksReportsList');
     const sel=document.getElementById('ksTournament');
     if(!box||!sel)return;
+    /* مالك العرض النهائي الوحيد هو العارض المستقر المحمّل لاحقاً؛ لا نكتب فوق قائمته. */
+    if(window.__manarFinalKashofatDisplayOwner)return;
     const tid=S(sel.value);
     if(!tid){
       box.innerHTML='<div class="ks-empty">🏆 اختر اسم البطولة لعرض الكشوفات المدخلة.</div>';
@@ -9833,7 +9853,6 @@ start();
     }
     const selectedTournament=A(DB().tournaments).find(t=>S(t.id)===tid);
     if(isArchivedTournament(selectedTournament)){
-      sel.value='';
       box.innerHTML='<div class="ks-empty">🔒 هذه البطولة منتهية ومؤرشفة؛ تم إخفاء كشوفاتها من العرض اليومي مع الاحتفاظ بملف الأرشيف.</div>';
       return;
     }
@@ -9954,6 +9973,8 @@ start();
 <script id="final-cards-stats-authoritative-fix">
 (function(){
   'use strict';
+  /* توحيد ملكية قائمة الكشوفات لمنع العارضات القديمة من استبدال DOM بعد اختياره. */
+  window.__manarFinalKashofatDisplayOwner=true;
   const A=v=>Array.isArray(v)?v:[];
   const S=v=>String(v??'');
   const $=id=>document.getElementById(id);
@@ -10207,6 +10228,7 @@ function selectedTid(){
 
 /* 2) عرض الكشوفات: اختيار البطولة -> الكشوفات المدخلة تلقائياً. */
 function renderPublicSheets(){
+  if(window.__manarFinalKashofatDisplayOwner)return;
   const box=document.getElementById('ksReportsList');
   const sel=document.getElementById('ksTournament');
   if(!box||!sel)return;
@@ -10216,8 +10238,12 @@ function renderPublicSheets(){
     return;
   }
   const selectedTournament=A(DB().tournaments).find(t=>S(t.id)===tid);
-  if(selectedTournament&&(selectedTournament.archived===true||S(selectedTournament.status)==='archived'||A(DB().archives).some(a=>S(a?.tournament?.id??a?.original?.id??a?.tournamentId)===tid))){
-    sel.value='';
+  const selectedStatus=S(selectedTournament?.status).toLowerCase();
+  const selectedCompletion=S(selectedTournament?.completionState).toLowerCase();
+  const selectedExplicitlyActive=!!(selectedTournament&&(selectedTournament.archived===false||selectedStatus==='active'||selectedCompletion==='active'));
+  const selectedArchiveRecord=A(DB().archives).some(a=>S(a?.tournament?.id??a?.original?.id??a?.tournamentId)===tid);
+  const selectedArchived=!!(selectedTournament&&!selectedExplicitlyActive&&(selectedTournament.archived===true||selectedStatus==='archived'||selectedArchiveRecord));
+  if(selectedArchived){
     box.innerHTML='<div class="ks-empty">🔒 هذه البطولة منتهية ومؤرشفة؛ تم إخفاء كشوفاتها من العرض اليومي مع الاحتفاظ بملف الأرشيف.</div>';
     return;
   }
@@ -10513,15 +10539,40 @@ function refereeDisplayName(value){
   const found=list.find(r=>S(r?.id)===id||S(r?.name)===id||S(r?.name)===embedded);
   return S(found?.name)||embedded||id;
 }
+function kashofatMarkupFingerprint(value){
+  let hash=2166136261;
+  for(let i=0;i<value.length;i++){
+    hash^=value.charCodeAt(i);
+    hash=Math.imul(hash,16777619);
+  }
+  return value.length+':'+(hash>>>0).toString(36);
+}
+function setKashofatReportsMarkup(box,markup,key){
+  const signature=key+':'+kashofatMarkupFingerprint(markup);
+  if(box.dataset.ksStableRenderSignature===signature)return false;
+  box.innerHTML=markup;
+  box.dataset.ksStableRenderSignature=signature;
+  return true;
+}
 function renderSheetsDirect(){
   const box=document.getElementById('ksReportsList');
   const sel=document.getElementById('ksTournament');
   if(!box||!sel)return;
   const tid=S(sel.value);
-  if(!tid){box.innerHTML='<div class="ks-empty">🏆 اختر اسم البطولة أولاً لعرض الكشوفات المدخلة.</div>';return;}
+  if(!tid){
+    setKashofatReportsMarkup(box,'<div class="ks-empty">🏆 اختر اسم البطولة أولاً لعرض الكشوفات المدخلة.</div>','no-tournament');
+    return;
+  }
   const selectedTournament=A(DB().tournaments).find(t=>S(t.id)===tid);
-  const archived=!!(selectedTournament&&(selectedTournament.archived===true||S(selectedTournament.status)==='archived'||A(DB().archives).some(a=>S(a?.tournament?.id??a?.original?.id??a?.tournamentId)===tid)));
-  if(archived){sel.value='';box.innerHTML='<div class="ks-empty">🔒 هذه البطولة منتهية ومؤرشفة؛ تم إخفاء كشوفاتها من العرض اليومي مع الاحتفاظ بملف الأرشيف.</div>';return;}
+  const selectedStatus=S(selectedTournament?.status).toLowerCase();
+  const selectedCompletion=S(selectedTournament?.completionState).toLowerCase();
+  const explicitlyActive=!!(selectedTournament&&(selectedTournament.archived===false||selectedStatus==='active'||selectedCompletion==='active'));
+  const hasArchiveRecord=A(DB().archives).some(a=>S(a?.tournament?.id??a?.original?.id??a?.tournamentId)===tid);
+  const archived=!!(selectedTournament&&!explicitlyActive&&(selectedTournament.archived===true||selectedStatus==='archived'||hasArchiveRecord));
+  if(archived){
+    setKashofatReportsMarkup(box,'<div class="ks-empty">🔒 هذه البطولة منتهية ومؤرشفة؛ تم إخفاء كشوفاتها من العرض اليومي مع الاحتفاظ بملف الأرشيف.</div>','archived:'+tid);
+    return;
+  }
   // حدّث حالة المباريات من الكشوفات المحفوظة دون تغيير البيانات أو حفظ إضافي.
   try{if(typeof syncMatchStatusesFromSheets==='function')syncMatchStatusesFromSheets(false);}catch(e){}
   const matchById=new Map(A(DB().matches).map(m=>[S(m.id),m]));
@@ -10540,13 +10591,14 @@ function renderSheetsDirect(){
   }).filter(item=>item.id&&window.__manarKashofatBelongsStrict(item.sh,tid)&&isFinishedMatch(item.m))
     .sort((a,b)=>b.dateTime-a.dateTime||b.index-a.index);
   if(!list.length){
-    box.innerHTML='<div class="ks-finished-empty"><span>📋</span><b>لا توجد مباريات منتهية بكشوفات مدخلة في هذه البطولة</b><small>اختر بطولة أخرى أو تحقق من إدخال كشوفات المباريات المنتهية.</small></div>';
+    const emptyHtml='<div class="ks-finished-empty"><span>📋</span><b>لا توجد مباريات منتهية بكشوفات مدخلة في هذه البطولة</b><small>اختر بطولة أخرى أو تحقق من إدخال كشوفات المباريات المنتهية.</small></div>';
+    setKashofatReportsMarkup(box,emptyHtml,'no-sheets:'+tid);
     return;
   }
   const tournamentLabel=S(selectedTournament?.name||'البطولة');
-  box.innerHTML='<div class="ks-finished-summary"><div><span>🏆</span><div><b>'+esc(tournamentLabel)+'</b><small>الكشوفات المدخلة مرتبة من الأحدث إلى الأقدم — اضغط على المباراة لإظهار التفاصيل</small></div></div><strong>'+list.length+' <small>كشف</small></strong></div>';
+  const summaryMarkup='<div class="ks-finished-summary"><div><span>🏆</span><div><b>'+esc(tournamentLabel)+'</b><small>الكشوفات المدخلة مرتبة من الأحدث إلى الأقدم — اضغط على المباراة لإظهار التفاصيل</small></div></div><strong>'+list.length+' <small>كشف</small></strong></div>';
   const can=(()=>{try{return (typeof window.hasPermission==='function'&&window.hasPermission('matchSheets'))||document.body.classList.contains('admin')||document.body.classList.contains('editor')}catch(e){return document.body.classList.contains('admin')||document.body.classList.contains('editor')}})();
-  box.insertAdjacentHTML('beforeend',list.map(item=>{
+  const cardsMarkup=list.map(item=>{
     const sh=item.sh,m=item.m;
     // خذ اسم الفريق وهدفه من ترتيب الكشف نفسه؛ لا تربط نقاط الكشف بفريق من ترتيب مختلف في سجل المباراة.
     const homeRef=sheetSideRef(sh,m,'home');
@@ -10621,15 +10673,28 @@ function renderSheetsDirect(){
     const actions=can?'<div class="ks-saved-actions"><button class="btn blue" type="button" data-ks-edit="'+esc(sh.matchId)+'">✏️ تعديل الكشف</button><button class="btn danger" type="button" data-ks-delete="'+esc(sh.matchId)+'">🗑️ حذف الكشف</button></div>':'';
     if(hasAdministrativeDecision){
       const decisionDetails=typeof window.manarBuildAdministrativeSheetDetails==='function' ? window.manarBuildAdministrativeSheetDetails(sh,m,homeRef,awayRef,h,a) : '<div class="ks-public-summary"><div class="pub-line"><b>⚖️ نوع القرار الإداري:</b> '+esc(decisionTypeLabel)+(decisionTeamName?' — '+esc(decisionTeamName):'')+'</div></div>';
-      return '<details name="manar-match-sheet-disclosure" class="ks-saved ks-match-disclosure ks-admin-decision-saved"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+decisionDetails+actions+'</div></details>';
+      return '<details name="manar-match-sheet-disclosure" data-ks-sheet-id="'+esc(item.id)+'" class="ks-saved ks-match-disclosure ks-admin-decision-saved"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+decisionDetails+actions+'</div></details>';
     }
     const detailSummary='<div class="ks-public-summary sheet-public-summary"><div class="pub-line ks-goals-by-team">⚽ <b>مسجلو الأهداف حسب الفريق:</b> '+goals+'</div><div class="pub-line ks-cards-by-team">🟨🟥 <b>البطاقات حسب الفريق:</b> '+ct+'</div>'+bestPlayerLine+refereesLine+supervisorLine+'</div>';
-    return '<details name="manar-match-sheet-disclosure" class="ks-saved ks-match-disclosure"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+detailSummary+actions+'</div></details>';
-  }).join(''));
+    return '<details name="manar-match-sheet-disclosure" data-ks-sheet-id="'+esc(item.id)+'" class="ks-saved ks-match-disclosure"><summary class="ks-match-disclosure-summary">'+matchup+'<span class="ks-disclosure-chevron" aria-hidden="true">⌄</span></summary><div class="ks-match-disclosure-body">'+detailSummary+actions+'</div></details>';
+  }).join('');
+  const nextMarkup=summaryMarkup+cardsMarkup;
+  /* لا تقارن innerHTML بحالة details المفتوحة؛ المتصفح يضيف خاصية open تلقائياً.
+     المقارنة ببصمة بيانات العرض تمنع إعادة بناء البطاقات عند كل تحديث شكلي. */
+  const nextSignature=tid+':'+kashofatMarkupFingerprint(nextMarkup);
+  if(box.dataset.ksStableRenderSignature!==nextSignature){
+    const openId=box.querySelector('details.ks-match-disclosure[open]')?.getAttribute('data-ks-sheet-id')||'';
+    box.innerHTML=nextMarkup;
+    box.dataset.ksStableRenderSignature=nextSignature;
+    if(openId){
+      const current=Array.from(box.querySelectorAll('details.ks-match-disclosure')).find(el=>el.getAttribute('data-ks-sheet-id')===openId);
+      if(current)current.open=true;
+    }
+  }
 }
 window.renderPlayerStatsDirect=renderPlayerStatsDirect;window.renderPublicSheetsFixed=renderSheetsDirect;
 function refresh(){setTimeout(()=>{try{renderPlayerStatsDirect()}catch(e){};try{renderSheetsDirect()}catch(e){}},80)}
-document.addEventListener('DOMContentLoaded',()=>{refresh();setTimeout(refresh,700);setTimeout(refresh,1800)});
+document.addEventListener('DOMContentLoaded',()=>{refresh();setTimeout(refresh,700)});
 const oldRS=window.renderStats;window.renderStats=function(){if(typeof oldRS==='function')try{oldRS()}catch(e){}setTimeout(renderPlayerStatsDirect,120)};
 ['manar_match_sheets_v1','manar_match_sheets_v2','manar_match_sheets_v3'].forEach(k=>window.addEventListener('storage',e=>{if(e.key===k)refresh()}));
 /* تم إيقاف إعادة الرسم الدوري للكشوفات. */
@@ -21964,5 +22029,140 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
 })();
 </script>
 
+
+<style id="match-sheets-screen-stability-20261130">
+/* ثبات بطاقات الكشوفات على الهاتف دون فرض تمرير برمجي أو إعادة تحريك الصفحة. */
+#matchSheetsSection #ksReportsList{min-width:0;}
+#matchSheetsSection #ksReportsList > details.ks-match-disclosure{min-width:0;transform:none!important;transition:none!important;will-change:auto!important;}
+#matchSheetsSection #ksReportsList .ks-match-disclosure-body{animation:none!important;}
+#matchSheetsSection #ksReportsList .ks-team-logo-wrap{flex:0 0 29px;width:29px;height:29px;min-height:29px;}
+@media(max-width:700px){
+  #matchSheetsSection #ksReportsList > details.ks-match-disclosure:hover{transform:none!important;}
+  #matchSheetsSection #ksReportsList > details.ks-match-disclosure:active{transform:none!important;}
+}
+@media(prefers-reduced-motion:reduce){
+  #matchSheetsSection #ksReportsList *{scroll-behavior:auto!important;animation:none!important;transition:none!important;}
+}
+</style>
+
+<script id="kashofat-tournament-selection-guard-20261130">
+(function(){
+  'use strict';
+  const CACHE_KEY='manar_kashofat_selected_tournament_v1';
+  const S=v=>String(v??'');
+  let cached={id:'',label:''};
+  let replaying=false;
+  try{
+    const raw=sessionStorage.getItem(CACHE_KEY);
+    const parsed=raw?JSON.parse(raw):null;
+    if(parsed&&parsed.id)cached={id:S(parsed.id),label:S(parsed.label)};
+  }catch(e){}
+
+  function db(){return window.db&&typeof window.db==='object'?window.db:null;}
+  function tournaments(){const d=db();return Array.isArray(d?.tournaments)?d.tournaments:[];}
+  function selectedRecord(id){return tournaments().find(t=>S(t?.id)===S(id))||null;}
+  function isDefinitelyArchived(t){
+    if(!t)return false;
+    const status=S(t.status).toLowerCase();
+    const completion=S(t.completionState).toLowerCase();
+    if(t.archived===false||status==='active'||completion==='active')return false;
+    const d=db();
+    const hasArchiveRecord=Array.isArray(d?.archives)&&d.archives.some(a=>S(a?.tournament?.id??a?.original?.id??a?.tournamentId)===S(t.id));
+    return t.archived===true||status==='archived'||hasArchiveRecord;
+  }
+  function save(id,label){
+    cached={id:S(id),label:S(label)};
+    try{if(cached.id)sessionStorage.setItem(CACHE_KEY,JSON.stringify(cached));else sessionStorage.removeItem(CACHE_KEY);}catch(e){}
+  }
+  function clear(){save('','');}
+  function currentSelect(){return document.getElementById('ksTournament');}
+
+  function restoreSelection(){
+    const sel=currentSelect();
+    if(!sel||!cached.id)return false;
+    const record=selectedRecord(cached.id);
+    if(isDefinitelyArchived(record)){
+      clear();
+      return false;
+    }
+    let option=Array.from(sel.options).find(o=>o.value===cached.id);
+    if(!option){
+      const label=S(record?.name||record?.title||cached.label||'البطولة المحددة');
+      option=document.createElement('option');
+      option.value=cached.id;
+      option.textContent=label;
+      option.dataset.kashofatRetainedSelection='1';
+      sel.appendChild(option);
+    }else if(record?.name||record?.title){
+      option.textContent=S(record.name||record.title);
+    }
+    if(sel.value!==cached.id)sel.value=cached.id;
+    if(record?.name||record?.title)save(cached.id,record.name||record.title);
+    return true;
+  }
+
+  function canRenderCachedSelection(){
+    if(!cached.id)return true;
+    const record=selectedRecord(cached.id);
+    if(!record)return false; // البيانات لم تكتمل بعد: احتفظ بالقائمة السابقة ولا تعرض حالة فارغة مؤقتة.
+    if(isDefinitelyArchived(record)){clear();return true;}
+    return true;
+  }
+
+  function wrap(name){
+    const original=window[name];
+    if(typeof original!=='function'||original.__kashofatSelectionGuard)return;
+    const wrapped=function(){
+      if(replaying)return original.apply(this,arguments);
+      restoreSelection();
+      if(!canRenderCachedSelection())return;
+      const before=currentSelect()?.value||'';
+      const result=original.apply(this,arguments);
+      const restored=restoreSelection();
+      const after=currentSelect()?.value||'';
+      if(restored&&cached.id&&before!==cached.id&&after===cached.id&&!replaying){
+        // أعد عرض الكشوفات بعد استعادة الاختيار إذا حاول تحديث قديم إفراغه.
+        replaying=true;
+        try{original.apply(this,arguments);}catch(e){}
+        replaying=false;
+        restoreSelection();
+      }
+      return result;
+    };
+    wrapped.__kashofatSelectionGuard=true;
+    wrapped.__kashofatOriginal=original;
+    window[name]=wrapped;
+  }
+
+  function bind(){
+    const sel=currentSelect();
+    if(!sel||sel.dataset.kashofatSelectionGuard==='1')return;
+    sel.dataset.kashofatSelectionGuard='1';
+    // التقاط الاختيار قبل مستمعات التحديث القديمة التي تعمل في مرحلة bubbling.
+    sel.addEventListener('change',function(){
+      const opt=sel.options[sel.selectedIndex];
+      if(sel.value)save(sel.value,opt?.textContent||'');
+      else clear();
+    },true);
+    if(sel.value){const opt=sel.options[sel.selectedIndex];save(sel.value,opt?.textContent||'');}
+    restoreSelection();
+    wrap('renderPublicSheetsFixed');
+    wrap('refreshMatchSheets');
+    const observer=new MutationObserver(function(){
+      if(!cached.id||sel.value===cached.id)return;
+      const before=sel.value;
+      if(restoreSelection()&&before!==cached.id&&canRenderCachedSelection()){
+        try{if(typeof window.renderPublicSheetsFixed==='function')window.renderPublicSheetsFixed();}catch(e){}
+      }
+    });
+    observer.observe(sel,{childList:true,subtree:true});
+    sel.__kashofatSelectionObserver=observer;
+  }
+
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});
+  else bind();
+  window.addEventListener('pageshow',function(){bind();restoreSelection();});
+})();
+</script>
 </body>
 </html>
