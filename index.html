@@ -11796,9 +11796,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.renderSuspendedPlayers=function(){
     const panel=document.getElementById('suspendedPlayersPanel');
     if(panel&&!document.getElementById('suspensionRulesPanel')){
-      panel.insertAdjacentHTML('afterbegin',`<div class="card manager-suspension-settings" id="suspensionRulesPanel" style="margin:0 0 12px"><div class="section-title"><h4 style="margin:0">⚙️ إعدادات الإنذارات والإيقاف — المدير فقط</h4><span class="badge">إعداد مستقل لكل بطولة</span></div><div class="notice">تُحفظ الإنذارات السابقة في سجلها ولا تُحذف بعد الإيقاف. عند اكتمال الإيقاف يبدأ احتساب جديد في صف مستقل للاعب نفسه.</div><div class="grid"><div><label>🏆 البطولة</label><select id="suspRuleTournament" onchange="fillSuspensionRules()"><option value="">اختر البطولة</option></select></div><div><label>🟨 عدد الإنذارات الصفراء للإيقاف</label><input id="suspRuleThreshold" type="number" min="1" max="99" value="2"/></div><div><label>طريقة احتساب الإنذارات</label><select id="suspRuleMode"><option value="scattered">متفرقة — تُجمع عبر مباريات البطولة</option><option value="consecutive">متتالية — في مباريات متتالية فقط</option></select></div><div><label>🟥 عدد مباريات الإيقاف بعد الأحمر</label><input id="suspRuleRedMatches" type="number" min="1" max="99" value="1"/></div><div><label>بداية دورة جديدة</label><select id="suspRuleReset"><option value="continuous">الاحتساب مستمر طوال البطولة</option><option value="round">بدء دورة جديدة مع بداية كل دور/مرحلة</option></select><small>تظل الإنذارات المسجلة محفوظة في سجل اللاعب حتى عند بدء دورة احتساب جديدة.</small></div></div><div class="actions"><button class="btn primary" type="button" onclick="saveSuspensionRules()">💾 حفظ إعدادات الإنذارات والإيقاف</button></div></div>`);
+      panel.insertAdjacentHTML('afterbegin',`<div class="card manager-suspension-settings admin-only" id="suspensionRulesPanel" style="margin:0 0 12px"><div class="section-title"><h4 style="margin:0">⚙️ إعدادات الإنذارات والإيقاف — المدير فقط</h4><span class="badge">إعداد مستقل لكل بطولة</span></div><div class="notice">تُحفظ الإنذارات السابقة في سجلها ولا تُحذف بعد الإيقاف. عند اكتمال الإيقاف يبدأ احتساب جديد في صف مستقل للاعب نفسه.</div><div class="grid"><div><label>🏆 البطولة</label><select id="suspRuleTournament" onchange="fillSuspensionRules()"><option value="">اختر البطولة</option></select></div><div><label>🟨 عدد الإنذارات الصفراء للإيقاف</label><input id="suspRuleThreshold" type="number" min="1" max="99" value="2"/></div><div><label>طريقة احتساب الإنذارات</label><select id="suspRuleMode"><option value="scattered">متفرقة — تُجمع عبر مباريات البطولة</option><option value="consecutive">متتالية — في مباريات متتالية فقط</option></select></div><div><label>🟥 عدد مباريات الإيقاف بعد الأحمر</label><input id="suspRuleRedMatches" type="number" min="1" max="99" value="1"/></div><div><label>بداية دورة جديدة</label><select id="suspRuleReset"><option value="continuous">الاحتساب مستمر طوال البطولة</option><option value="round">بدء دورة جديدة مع بداية كل دور/مرحلة</option></select><small>تظل الإنذارات المسجلة محفوظة في سجل اللاعب حتى عند بدء دورة احتساب جديدة.</small></div></div><div class="actions"><button class="btn primary" type="button" onclick="saveSuspensionRules()">💾 حفظ إعدادات الإنذارات والإيقاف</button></div></div>`);
+      const rulesPanel=document.getElementById('suspensionRulesPanel');
+      const tournamentsPage=document.getElementById('tournaments');
+      if(rulesPanel&&tournamentsPage)tournamentsPage.appendChild(rulesPanel);
       fillSuspensionRules();
-    }else if(document.getElementById('suspRuleTournament'))fillSuspensionRules();
+    }else if(document.getElementById('suspRuleTournament')){
+      const rulesPanel=document.getElementById('suspensionRulesPanel'),tournamentsPage=document.getElementById('tournaments');
+      if(rulesPanel&&tournamentsPage&&rulesPanel.parentElement!==tournamentsPage)tournamentsPage.appendChild(rulesPanel);
+      fillSuspensionRules();
+    }
     const box=document.getElementById('suspendedPlayersBody'); if(!box)return;
     const all=window.suspensionCurrentState(),active=all.filter(x=>x.active),auto=all.filter(x=>x.automatic),manual=all.filter(x=>!x.automatic);
     const db=DB(),tn=id=>(A(db.teams).find(t=>S(t.id)===S(id))?.name||'—'),tour=id=>(A(db.tournaments).find(t=>S(t.id)===S(id))?.name||'—');
@@ -18668,12 +18675,22 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
         const first=cycleCards[0],last=cycleCards[cycleCards.length-1];
         cycles.push({
           id:`YELLOW_CYCLE_${group.playerId}_${group.tournamentId}_${cycleNo}_${first.matchId}`,
-          playerId:group.playerId,playerName:S(group.player?.name),teamId:group.teamId,tournamentId:group.tournamentId,
+          playerId:group.playerId,playerName:S(group.player?.name),teamId:group.teamId,
+          teamName:S(A(db.teams).find(team=>S(team.id)===S(group.teamId))?.name||group.events[0]?.card?.teamName||group.teamId||'غير محدد'),
+          tournamentId:group.tournamentId,
           cycleNo,count:yellowCount,threshold,mode,status,
           firstMatchId:first.matchId,lastMatchId:last.matchId,
           triggerMatchId:S(triggerMatch?.id??triggerMatch?.matchId??last.matchId),
           firstMatchLabel:matchLabel(first.match,db),lastMatchLabel:matchLabel(last.match,db),
-          triggerMatchLabel:matchLabel(triggerMatch||last.match,db)
+          triggerMatchLabel:matchLabel(triggerMatch||last.match,db),
+          /* احتفظ بتفاصيل كل إنذار بدل الاكتفاء بعدّاد الدورة فقط. */
+          warnings:cycleCards.map((entry,index)=>({
+            warningNo:index+1,matchId:entry.matchId,
+            matchLabel:matchLabel(entry.match,db),
+            matchDate:S(entry.match?.date??entry.match?.matchDate??entry.match?.match_date??entry.match?.dateISO),
+            matchTime:S(entry.match?.time??entry.match?.matchTime),
+            teamId:group.teamId,teamName:S(entry.card?.teamName||group.events[0]?.card?.teamName||'')
+          }))
         });
         cycleNo++;yellowCount=0;cycleCards=[];
       };
@@ -22219,6 +22236,16 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   #yellowWarningCyclesPanel .cycle-done{color:#087f5b;font-weight:900}
   #yellowWarningCyclesPanel .cycle-open{color:#b66b00;font-weight:900}
   #yellowWarningCyclesPanel .cycle-broken{color:#a44b32;font-weight:800}
+  #yellowWarningCyclesPanel .cycle-team-group{margin:12px 0;padding:11px;border:1px solid #d9e5f2;border-radius:14px;background:#fff}
+  #yellowWarningCyclesPanel .cycle-team-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;margin-bottom:10px;border-radius:11px;background:linear-gradient(120deg,#e7f2ff,#f4f8ff);color:#214d7a}
+  #yellowWarningCyclesPanel .cycle-team-head span{font-size:11px;font-weight:800;color:#526b84}
+  #yellowWarningCyclesPanel .cycle-player-card{margin:9px 0;padding:10px;border:1px solid #e5ebf2;border-radius:12px;background:#fbfdff}
+  #yellowWarningCyclesPanel .cycle-player-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  #yellowWarningCyclesPanel .cycle-player-head>div{display:flex;flex-direction:column;gap:3px}
+  #yellowWarningCyclesPanel .cycle-player-head small{font-size:11px;color:#687b8f}
+  #yellowWarningCyclesPanel .cycle-summary-line{margin:8px 0;color:#465b70;font-size:12px}
+  #yellowWarningCyclesPanel .cycle-yellow-pill{display:inline-block;padding:4px 7px;border-radius:8px;background:#fff1b8;color:#805700;font-size:11px;font-weight:900;white-space:nowrap}
+  #yellowWarningCyclesPanel .cycle-empty{padding:15px;text-align:center;color:#63778b;background:#f7faff;border-radius:12px}
   @media(max-width:600px){#yellowWarningCyclesPanel{padding:9px}#yellowWarningCyclesPanel .cycle-title{font-size:13px}}
 </style>
 <script id="manager-warning-cycle-history-final">
@@ -22226,23 +22253,47 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   'use strict';
   const esc=value=>typeof window.esc==='function'?window.esc(value):String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
   const liveDB=()=>{try{return typeof db!=='undefined'?db:(window.db||{})}catch(e){return window.db||{}}};
-  const teamName=id=>{try{return (liveDB().teams||[]).find(x=>String(x.id)===String(id))?.name||'—'}catch(e){return '—'}};
-  const tournamentName=id=>{try{return (liveDB().tournaments||[]).find(x=>String(x.id)===String(id))?.name||'—'}catch(e){return '—'}};
+  const teamName=(id,fallback)=>{try{const raw=String(id??'');const team=(liveDB().teams||[]).find(x=>String(x.id)===raw)||(liveDB().teams||[]).find(x=>String(x.name||'').trim()===raw.trim());return team?.name||fallback||raw||'فريق غير محدد'}catch(e){return fallback||String(id||'فريق غير محدد')}};
+  const tournamentName=id=>{try{return (liveDB().tournaments||[]).find(x=>String(x.id)===String(id))?.name||String(id||'—')}catch(e){return String(id||'—')}};
+  const formatDate=(date,time)=>{
+    const raw=String(date||'').trim();
+    if(!raw)return time?String(time):'—';
+    const parsed=Date.parse(raw);
+    const shown=Number.isFinite(parsed)?new Date(parsed).toLocaleDateString('ar-IQ'):raw;
+    return shown+(time?' — '+String(time):'');
+  };
   function appendHistory(){
     const box=document.getElementById('suspendedPlayersBody');
     if(!box||typeof window.yellowWarningCycles!=='function')return;
     box.querySelector('#yellowWarningCyclesPanel')?.remove();
     let rows=[];
     try{rows=window.yellowWarningCycles()||[]}catch(error){console.warn('Yellow warning cycle history unavailable:',error);return;}
-    rows.sort((a,b)=>String(a.playerName||'').localeCompare(String(b.playerName||''),'ar')||Number(a.cycleNo)-Number(b.cycleNo));
+    const groups=new Map();
+    rows.forEach(item=>{
+      const id=String(item.teamId||'');
+      const name=teamName(id,item.teamName);
+      const key=id||name;
+      if(!groups.has(key))groups.set(key,{name,rows:[]});
+      groups.get(key).rows.push(item);
+    });
+    const ordered=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+    const totalWarnings=rows.reduce((sum,item)=>sum+(Array.isArray(item.warnings)?item.warnings.length:Number(item.count)||0),0);
+    const teamsHtml=ordered.map(group=>{
+      group.rows.sort((a,b)=>String(a.playerName||'').localeCompare(String(b.playerName||''),'ar')||Number(a.cycleNo)-Number(b.cycleNo));
+      const count=group.rows.reduce((sum,item)=>sum+(Array.isArray(item.warnings)?item.warnings.length:Number(item.count)||0),0);
+      const cyclesHtml=group.rows.map(item=>{
+        const status=String(item.status||'');
+        const cls=status.includes('اكتمل')?'cycle-done':status.includes('قيد')?'cycle-open':'cycle-broken';
+        const warnings=Array.isArray(item.warnings)?item.warnings:[];
+        const warningRows=warnings.length?warnings.map((warning,index)=>`<tr><td>${Number(warning.warningNo)||index+1}</td><td>${esc(warning.matchLabel||'—')}</td><td>${esc(formatDate(warning.matchDate,warning.matchTime))}</td><td><span class="cycle-yellow-pill">🟨 إنذار أصفر</span></td></tr>`).join(''):
+          `<tr><td colspan="4">تفاصيل الإنذارات الفردية غير متاحة لهذه الدورة القديمة؛ إجمالي الدورة ${Number(item.count)||0}</td></tr>`;
+        return `<article class="cycle-player-card"><div class="cycle-player-head"><div><b>${esc(item.playerName||'لاعب غير معروف')}</b><small>${esc(tournamentName(item.tournamentId))} · الدورة ${Number(item.cycleNo)||1}</small></div><span class="${cls}">${esc(status)}</span></div><div class="cycle-summary-line">الإنذارات في هذه الدورة: <b>${Number(item.count)||0} / ${Number(item.threshold)||0}</b> · ${esc(item.mode==='consecutive'?'متتالية':'متفرقة')}</div><div class="cycle-table-wrap"><table><thead><tr><th>تسلسل</th><th>المباراة التي سُجل فيها الإنذار</th><th>تاريخ ووقت المباراة</th><th>نوع الإنذار</th></tr></thead><tbody>${warningRows}</tbody></table></div></article>`;
+      }).join('');
+      return `<section class="cycle-team-group"><div class="cycle-team-head"><strong>🏟️ ${esc(group.name)}</strong><span>${count} إنذار · ${group.rows.length} دورة</span></div>${cyclesHtml}</section>`;
+    }).join('');
     const section=document.createElement('section');
     section.id='yellowWarningCyclesPanel';
-    const body=rows.length?rows.map(item=>{
-      const status=String(item.status||'');
-      const cls=status.includes('اكتمل')?'cycle-done':status.includes('قيد')?'cycle-open':'cycle-broken';
-      return `<tr><td><b>${esc(item.playerName||'—')}</b></td><td>${esc(teamName(item.teamId))}</td><td>${esc(tournamentName(item.tournamentId))}</td><td>الدورة ${Number(item.cycleNo)||1}</td><td>${Number(item.count)||0} / ${Number(item.threshold)||0}</td><td>${esc(item.mode==='consecutive'?'متتالية':'متفرقة')}</td><td class="${cls}">${esc(status)}</td></tr>`;
-    }).join(''):'<tr><td colspan="7">لا توجد إنذارات مسجلة في دورات الاحتساب حتى الآن.</td></tr>';
-    section.innerHTML=`<div class="cycle-title"><span>🟨 سجل دورات إنذارات اللاعبين — كل دورة في صف مستقل</span><span class="badge">${rows.length} صف</span></div><div class="notice">تبقى الدورات المكتملة والإنذارات السابقة محفوظة. بعد تنفيذ الإيقاف تُسجّل الإنذارات الجديدة في دورة تالية للاعب نفسه دون حذف السجل السابق.</div><div class="cycle-table-wrap"><table><thead><tr><th>اللاعب</th><th>الفريق</th><th>البطولة</th><th>الدورة</th><th>الإنذارات</th><th>طريقة الاحتساب</th><th>الحالة</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    section.innerHTML=`<div class="cycle-title"><span>🟨 سجل دورات إنذارات اللاعبين — مصنّف حسب الفريق</span><span class="badge">${totalWarnings} إنذار</span></div><div class="notice">يعرض كل فريق في مجموعة مستقلة، وتظهر الإنذارات الفردية مع المباراة وتاريخها ضمن دورة اللاعب. تبقى الدورات السابقة محفوظة بعد الإيقاف.</div>${teamsHtml||'<div class="cycle-empty">لا توجد إنذارات صفراء مسجلة في كشوفات المباريات حتى الآن.</div>'}`;
     box.appendChild(section);
   }
   function isManager(){try{return sessionStorage.getItem('manar_auth_v2')==='admin'&&document.body.classList.contains('admin')}catch(e){return false}}
@@ -22258,12 +22309,10 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
     }
   });
   const previous=window.renderSuspendedPlayers;
-  if(typeof previous==='function'){
-    window.renderSuspendedPlayers=function(){
-      const result=previous.apply(this,arguments);
-      appendHistory();
-      return result;
-    };
+  if(typeof previous==='function'&&!previous.__warningCycleHistoryWrapped){
+    const wrapped=function(){const result=previous.apply(this,arguments);appendHistory();return result;};
+    wrapped.__warningCycleHistoryWrapped=true;
+    window.renderSuspendedPlayers=wrapped;
   }
   document.addEventListener('DOMContentLoaded',()=>setTimeout(appendHistory,500));
   setTimeout(appendHistory,900);setTimeout(appendHistory,1800);
