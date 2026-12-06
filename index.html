@@ -1019,6 +1019,15 @@ body>header #platformDescriptionText{
 #referees .referee-suggestion-empty{padding:9px;border-radius:8px;background:#fff;color:#64748b;font-size:12px}
 @media(max-width:600px){#referees .referee-search-tools{grid-template-columns:1fr 1fr;gap:8px;padding:10px}#referees .referee-search-field{grid-column:1/-1}#referees .referee-search-button,#referees .referee-search-reset{width:100%}#referees .referee-grid{grid-template-columns:1fr}}
 </style>
+
+<style id="manual-penalty-match-countdown-20261206">
+#manualSuspensionRecords .manual-penalty-countdown{margin-top:10px;padding:11px 12px;border:1px solid #93c5fd;border-radius:12px;background:linear-gradient(120deg,#eff6ff,#ecfeff);color:#164e8a}
+#manualSuspensionRecords .manual-penalty-countdown-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:900}
+#manualSuspensionRecords .manual-penalty-countdown-head b{padding:5px 9px;border-radius:8px;background:#dbeafe;color:#1d4ed8;font-size:14px}
+#manualSuspensionRecords .manual-penalty-countdown-track{height:8px;margin:9px 0 6px;overflow:hidden;border-radius:99px;background:#cbd5e1}
+#manualSuspensionRecords .manual-penalty-countdown-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0ea5e9,#2563eb);transition:width .25s ease}
+#manualSuspensionRecords .manual-penalty-countdown small{display:block;color:#475569;font-size:10px;font-weight:800}
+</style>
 </head><body>
 <div id="pdfGenerationProgress" aria-live="polite"><div class="pdf-progress-box"><div class="pdf-progress-icon">PDF</div><div class="pdf-progress-title">جاري تجهيز ملف PDF</div><div class="pdf-progress-text" id="pdfProgressText">يتم تجهيز الأرشيف، يرجى الانتظار...</div><div class="pdf-progress-track"><div class="pdf-progress-fill" id="pdfProgressFill"></div></div><div class="pdf-progress-percent" id="pdfProgressPercent">0%</div><div class="pdf-progress-note">لا تغلق الصفحة حتى يكتمل التحميل</div></div></div>
 
@@ -14636,10 +14645,14 @@ try { localStorage.setItem('manar_test_data_seed_v1', '1'); } catch (e) {}
       const startDate=penaltyDateLabel(startDateISO);
       const endDateISO=durationUnit==='months'&&startDateISO?penaltyAddMonths(startDateISO,amount):'';
       const endDate=endDateISO?penaltyDateLabel(endDateISO):'';
-      const next=stateItem?.nextMatches?.[0];
+      const next=stateItem?.nextMatches?.find(match=>!isPlayed(match))||stateItem?.nextMatches?.[0];
+      const remainingMatches=stateItem?.pending?amount:(stateItem?.nextMatches||[]).filter(match=>!isPlayed(match)).length;
+      const countdown=durationUnit!=='months'&&amount>1
+        ? `<div class="manual-penalty-countdown"><div class="manual-penalty-countdown-head"><span>⏳ المباريات المتبقية</span><b>${remainingMatches} من ${amount}</b></div><div class="manual-penalty-countdown-track"><i style="width:${Math.max(0,Math.min(100,(remainingMatches/amount)*100))}%"></i></div><small>${remainingMatches>0?'تُحتسب المباراة عند تسجيلها كمباراة منتهية':'اكتملت جميع مباريات العقوبة'}</small></div>`
+        : '';
       const status=stateItem?.active?'موقوف حاليًا':(durationUnit==='months'?'انتهت المدة':'اكتملت المباريات');
       const action=canManage?`<div class="manual-penalty-actions viewer-hide"><button type="button" class="btn blue" data-manual-susp-edit="${escHtml(record.id)}">✏️ تعديل العقوبة</button><button type="button" class="btn danger" data-manual-susp-delete="${escHtml(record.id)}">🗑️ حذف</button></div>`:'';
-      return `<article class="manual-penalty-card"><div class="manual-penalty-top"><span class="manual-penalty-icon">⛔</span><span class="manual-penalty-status ${stateItem?.active?'is-active':'is-done'}">${status}</span><span class="manual-penalty-index">عقوبة رقم ${index+1}</span></div><div class="manual-penalty-player">${escHtml(playerName)}</div><div class="manual-penalty-meta"><span>⚽ ${escHtml(team?.name||'—')}</span><span>🏆 ${escHtml(tournamentName(record.tournamentId))}</span></div><div class="manual-penalty-details"><div><small>📌 نوع العقوبة</small><b>${type}</b></div><div><small>🔢 مدة العقوبة</small><b>${amount} ${unit}</b></div><div class="manual-penalty-date"><small>📅 تاريخ العقوبة</small><b>${escHtml(startDate)}</b></div>${endDate?`<div class="manual-penalty-enddate"><small>🏁 تاريخ انتهاء المدة</small><b>${escHtml(endDate)}</b></div>`:''}</div><div class="manual-penalty-note"><small>📝 سبب / ملاحظات</small><span>${escHtml(record.note||'—')}</span></div>${durationUnit!=='months'?`<div class="manual-penalty-next">⚽ تبدأ من: ${escHtml(next?matchLabel(next):(record.pendingNextMatch?'أول مباراة قادمة':record.startMatchId?'المباراة المحددة':'أول مباراة قادمة'))}</div>`:''}${action}</article>`;
+      return `<article class="manual-penalty-card"><div class="manual-penalty-top"><span class="manual-penalty-icon">⛔</span><span class="manual-penalty-status ${stateItem?.active?'is-active':'is-done'}">${status}</span><span class="manual-penalty-index">عقوبة رقم ${index+1}</span></div><div class="manual-penalty-player">${escHtml(playerName)}</div><div class="manual-penalty-meta"><span>⚽ ${escHtml(team?.name||'—')}</span><span>🏆 ${escHtml(tournamentName(record.tournamentId))}</span></div><div class="manual-penalty-details"><div><small>📌 نوع العقوبة</small><b>${type}</b></div><div><small>🔢 مدة العقوبة</small><b>${amount} ${unit}</b></div><div class="manual-penalty-date"><small>📅 تاريخ العقوبة</small><b>${escHtml(startDate)}</b></div>${endDate?`<div class="manual-penalty-enddate"><small>🏁 تاريخ انتهاء المدة</small><b>${escHtml(endDate)}</b></div>`:''}</div>${countdown}<div class="manual-penalty-note"><small>📝 سبب / ملاحظات</small><span>${escHtml(record.note||'—')}</span></div>${durationUnit!=='months'?`<div class="manual-penalty-next">⚽ تبدأ من: ${escHtml(next?matchLabel(next):(record.pendingNextMatch?'أول مباراة قادمة':record.startMatchId?'المباراة المحددة':'أول مباراة قادمة'))}</div>`:''}${action}</article>`;
     }).join('');
     const section=document.createElement('div');
     section.className='suspension-section manual-penalties-wrap';
@@ -22265,10 +22278,42 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
 #players #playerWarningSystemToggle .players-command-icon{background:linear-gradient(135deg,#d7fff0,#cbeafe)!important;color:#075f45!important}
 @media(max-width:600px){#players #playerWarningSystemPanel .pws-rule-item{grid-template-columns:28px minmax(0,1fr)}#players #playerWarningSystemPanel .pws-rule-actions{grid-column:1/-1;justify-content:flex-start}#players #playerWarningSystemPanel .pws-rule-actions .btn{flex:1;min-width:0}}
 </style>
-<script id="manar-player-warning-system-20261206-v3">
+
+<style id="manar-player-warning-log-manager-style-20261206">
+#players #playerWarningSystemPanel .pws-log-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:18px 0 13px;padding:15px;border:1px solid #c9ddf5;border-radius:16px;background:linear-gradient(125deg,#edf7ff 0%,#f4efff 52%,#eafaf4 100%);box-shadow:0 7px 18px rgba(47,87,132,.08)}
+#players #playerWarningSystemPanel .pws-log-filter-field{min-width:0}
+#players #playerWarningSystemPanel .pws-log-filter-field label{display:block;margin:0 0 7px;color:#294d77;font-size:12px;font-weight:900}
+#players #playerWarningSystemPanel .pws-log-filter-field select,#players #playerWarningSystemPanel .pws-log-filter-field input{width:100%;min-width:0;background:#fff!important;border:1px solid #bdd3ea!important;border-radius:12px!important;min-height:46px!important;box-shadow:0 2px 8px rgba(36,78,125,.06)!important}
+#players #playerWarningSystemPanel .pws-log-filter-field input:focus,#players #playerWarningSystemPanel .pws-log-filter-field select:focus{border-color:#557fe7!important;box-shadow:0 0 0 4px rgba(85,127,231,.13)!important}
+#players #playerWarningSystemPanel .pws-manager-log{margin-top:12px;padding:15px;border:1px solid #d4e5f3;border-radius:17px;background:linear-gradient(145deg,#f8fcff,#fff 50%,#fbf8ff);box-shadow:0 8px 22px rgba(39,75,112,.07)}
+#players #playerWarningSystemPanel .pws-log-title{padding:11px 12px;border:1px solid #d9e5f6;border-radius:13px;background:linear-gradient(105deg,#e9f4ff,#f0eaff 55%,#e5f9f0)}
+#players #playerWarningSystemPanel .pws-log-title h4{color:#244b86;font-size:16px;font-weight:900}
+#players #playerWarningSystemPanel .pws-log-total{background:linear-gradient(120deg,#315fca,#7654c8);color:#fff;padding:7px 12px;box-shadow:0 3px 9px #315fca33}
+#players #playerWarningSystemPanel .pws-log-summary span{border-color:#dce5ee;background:#fff;font-weight:800;box-shadow:0 3px 9px rgba(27,55,90,.04)}
+#players #playerWarningSystemPanel .pws-log-summary span:nth-child(1){background:linear-gradient(145deg,#fff8d8,#fff);border-color:#f0d77f;color:#8a5a00}
+#players #playerWarningSystemPanel .pws-log-summary span:nth-child(2){background:linear-gradient(145deg,#ffe7e7,#fff);border-color:#f2b8bd;color:#a61e2b}
+#players #playerWarningSystemPanel .pws-log-summary span:nth-child(3){background:linear-gradient(145deg,#efe9ff,#fff);border-color:#d0c1fa;color:#5b3c9e}
+#players #playerWarningSystemPanel .pws-team-block{border:1px solid #bfe5d5;background:linear-gradient(145deg,#effbf5,#fff 70%);box-shadow:0 4px 12px rgba(15,112,75,.06)}
+#players #playerWarningSystemPanel .pws-team-title{border-bottom-color:#cfe9dc}
+#players #playerWarningSystemPanel .pws-team-title b{color:#08764f}
+#players #playerWarningSystemPanel .pws-team-title span{background:#d9f5e7;color:#08764f;border:1px solid #b9e8d0}
+#players #playerWarningSystemPanel .pws-player-record{border-color:#dce5ef;background:linear-gradient(145deg,#fff,#f8fbff);box-shadow:0 4px 12px rgba(40,74,113,.06)}
+#players #playerWarningSystemPanel .pws-player-record:nth-child(even){background:linear-gradient(145deg,#fff,#fbf8ff)}
+#players #playerWarningSystemPanel .pws-player-heading>b{color:#294e7a}
+#players #playerWarningSystemPanel .pws-player-stats>div:nth-child(1){background:#fff8dc;border-color:#f2df9c}
+#players #playerWarningSystemPanel .pws-player-stats>div:nth-child(2){background:#fff0f0;border-color:#f2c4c8}
+#players #playerWarningSystemPanel .pws-player-stats>div:nth-child(3){background:#f1ebff;border-color:#d8c9ff}
+#players #playerWarningSystemPanel .pws-player-stats>div:nth-child(4){background:#eaf5ff;border-color:#c7def5}
+#players #playerWarningSystemPanel .pws-history-line{background:linear-gradient(100deg,#f1f8ff,#fff);border-color:#dce9f5}
+#players #playerWarningSystemPanel .pws-susp-line{background:linear-gradient(100deg,#fff7e8,#fff);border-color:#f1dcb3}
+#players #playerWarningSystemPanel .pws-yellow{display:inline-block;padding:2px 7px;border-radius:7px;background:#fff0b8;color:#8a5a00!important}
+#players #playerWarningSystemPanel .pws-red{display:inline-block;padding:2px 7px;border-radius:7px;background:#ffdede;color:#a61e2b!important}
+@media(max-width:600px){#players #playerWarningSystemPanel .pws-log-filters{grid-template-columns:minmax(0,1fr);gap:9px;padding:11px}#players #playerWarningSystemPanel .pws-manager-log{padding:10px}#players #playerWarningSystemPanel .pws-log-title{align-items:flex-start}}
+</style>
+<script id="manar-player-warning-system-20261206-v4">
 (function(){
   'use strict';
-  if(window.__manarPlayerWarningSystem20261206v3)return;
+  if(window.__manarPlayerWarningSystem20261206v4)return;
   window.__manarPlayerWarningSystem20261206v3=true;
   const $=id=>document.getElementById(id);
   const A=v=>Array.isArray(v)?v:[];
@@ -22278,7 +22323,7 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   const E=v=>S(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
   const canManage=()=>typeof window.hasPermission==='function'&&window.hasPermission('players');
   const RULE_PANEL='playerWarningSystemPanel';
-  let draftTournamentId='',draftRules=[],editingRuleId='';
+  let draftTournamentId='',draftRules=[],editingRuleId='',selectedLogTeamId='',logTournamentId='';
 
   function ref(value){
     if(value&&typeof value==='object')return value.id??value.playerId??value.playerID??value.player_id??value.teamId??value.teamID??value.team_id??value.name??value.teamName??value.playerName??value.value??'';
@@ -22508,7 +22553,9 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   function fillTournaments(keep){const sel=$('pwsTournament');if(!sel)return;const old=keep??sel.value;sel.innerHTML='<option value="">— اختر البطولة —</option>'+activeTournaments().map(t=>'<option value="'+E(t.id)+'">'+E(t.name||t.title||'بطولة')+'</option>').join('');if(old&&activeTournaments().some(t=>S(t.id)===S(old)))sel.value=old;fillRules();}
   function selectedTournament(){return A(D().tournaments).find(t=>S(t.id)===S($('pwsTournament')?.value));}
   function fillRules(){
-    const tid=S($('pwsTournament')?.value);draftTournamentId=tid;editingRuleId='';draftRules=tid?getRules(selectedTournament()).rules.map(r=>({...r})):[];
+    const tid=S($('pwsTournament')?.value);
+    if(tid!==logTournamentId){logTournamentId=tid;selectedLogTeamId='';const teamSelect=$('pwsLogTeam');if(teamSelect)teamSelect.value='';const search=$('pwsPlayerSearch');if(search)search.value='';}
+    draftTournamentId=tid;editingRuleId='';draftRules=tid?getRules(selectedTournament()).rules.map(r=>({...r})):[];
     if($('pwsRuleType'))$('pwsRuleType').value='yellow';if($('pwsRuleThreshold'))$('pwsRuleThreshold').value='3';if($('pwsRuleMode'))$('pwsRuleMode').value='scattered';if($('pwsRuleMatches'))$('pwsRuleMatches').value='1';
     toggleRuleFields();renderRuleList();renderPreview();
   }
@@ -22539,14 +22586,30 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   window.movePlayerWarningRule=function(id,step){if(!canManage())return;const i=draftRules.findIndex(r=>r.id===id),j=i+Number(step);if(i<0||j<0||j>=draftRules.length)return;const item=draftRules.splice(i,1)[0];draftRules.splice(j,0,item);renderRuleList();showStatus('تم تغيير أولوية القاعدة في المسودة. اضغط تثبيت القواعد لاعتماد الترتيب.',true);};
   window.cancelEditPlayerWarningRule=function(){resetRuleEditor();};
   window.deletePlayerWarningRule=function(id){if(!canManage())return;if(!confirm('هل تريد حذف هذه القاعدة من قائمة القواعد؟'))return;draftRules=draftRules.filter(r=>r.id!==id);if(editingRuleId===id)resetRuleEditor();renderRuleList();showStatus('حُذفت القاعدة من المسودة. اضغط «تثبيت القواعد» لاعتماد التغيير.',true);};
+  function syncLogFilters(tid,db){
+    const wrap=$('pwsLogFilters'),select=$('pwsLogTeam');if(!wrap||!select)return;
+    const teams=A(db.teams).filter(t=>S(t.tournamentId??t.tournamentID)===S(tid)).sort((a,b)=>N(a.name).localeCompare(N(b.name),'ar'));
+    const previous=selectedLogTeamId||S(select.value);
+    select.innerHTML='<option value="">— اختر الفريق —</option>'+teams.map(t=>'<option value="'+E(t.id)+'">'+E(t.name||'فريق')+'</option>').join('');
+    if(previous&&teams.some(t=>S(t.id)===S(previous)))select.value=previous;
+    selectedLogTeamId=S(select.value);select.disabled=!tid||!teams.length;
+    wrap.style.display=tid?'grid':'none';
+    const search=$('pwsPlayerSearch');if(search)search.disabled=!tid||!selectedLogTeamId;
+  }
   function renderPreview(){
     const box=$('pwsPreview');if(!box)return;const tid=S($('pwsTournament')?.value);
-    if(!tid){box.innerHTML='<div class="pws-empty">اختر بطولة لعرض سجل الإنذارات.</div>';return;}
+    if(!tid){if($('pwsLogFilters'))$('pwsLogFilters').style.display='none';box.innerHTML='<div class="pws-empty">اختر بطولة لعرض سجل الإنذارات.</div>';return;}
     const db=D(),tour=A(db.tournaments).find(t=>S(t.id)===tid);if(!tour){box.innerHTML='<div class="pws-empty">البطولة غير موجودة.</div>';return;}
-    const model=calculate(),teams=A(db.teams).filter(t=>S(t.tournamentId??t.tournamentID)===tid).sort((a,b)=>N(a.name).localeCompare(N(b.name),'ar'));
+    syncLogFilters(tid,db);
+    const teamId=S($('pwsLogTeam')?.value),query=N($('pwsPlayerSearch')?.value||'');
+    const allTeams=A(db.teams).filter(t=>S(t.tournamentId??t.tournamentID)===tid).sort((a,b)=>N(a.name).localeCompare(N(b.name),'ar'));
+    if(!allTeams.length){box.innerHTML='<div class="pws-manager-log"><div class="pws-log-title"><div><h4>📋 سجل إنذارات المدير</h4><small>البطولة: '+E(tour.name||tour.title||'')+'</small></div><span class="pws-log-total">0 فريق</span></div><div class="pws-empty">لا توجد فرق مسجلة في هذه البطولة حتى الآن.</div></div>';return;}
+    if(!teamId){box.innerHTML='<div class="pws-manager-log"><div class="pws-log-title"><div><h4>📋 سجل إنذارات المدير</h4><small>البطولة: '+E(tour.name||tour.title||'')+'</small></div><span class="pws-log-total">'+allTeams.length+' فريق مسجل</span></div><div class="pws-empty">اختر الفريق من القائمة أعلاه لعرض إنذارات لاعبيه.</div></div>';return;}
+    const teams=allTeams.filter(t=>S(t.id)===teamId);
+    const model=calculate();
     const teamBlocks=[];let totalPlayers=0,totalYellow=0,totalRed=0,totalSuspensions=0;
     teams.forEach(team=>{
-      const players=[...model.states.values()].filter(state=>S(state.tournamentId)===tid&&S(state.teamId)===S(team.id)).map(state=>({player:state.player,state})).filter(x=>x.state&&(x.state.yellowTotal||x.state.redTotal||x.state.suspensions.length)).sort((a,b)=>N(a.player.name).localeCompare(N(b.player.name),'ar'));
+      const players=[...model.states.values()].filter(state=>S(state.tournamentId)===tid&&S(state.teamId)===S(team.id)).map(state=>({player:state.player,state})).filter(x=>x.state&&(x.state.yellowTotal||x.state.redTotal||x.state.suspensions.length)).filter(x=>!query||N(x.player.name||x.player.fullName).includes(query)).sort((a,b)=>N(a.player.name).localeCompare(N(b.player.name),'ar'));
       if(!players.length)return;totalPlayers+=players.length;
       const playerHtml=players.map(({player,state})=>{
         totalYellow+=state.yellowTotal;totalRed+=state.redTotal;totalSuspensions+=state.suspensions.length;
@@ -22559,7 +22622,8 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
       }).join('');
       teamBlocks.push('<section class="pws-team-block"><div class="pws-team-title"><b>⚽ '+E(team.name||'الفريق')+'</b><span>'+players.length+' لاعب</span></div><div class="pws-team-players">'+playerHtml+'</div></section>');
     });
-    box.innerHTML='<div class="pws-manager-log"><div class="pws-log-title"><div><h4>📋 سجل إنذارات المدير حسب الفريق</h4><small>البطولة: '+E(tour.name||tour.title||'')+'</small></div><span class="pws-log-total">'+totalPlayers+' لاعب</span></div><div class="pws-log-summary"><span>🟨 إجمالي الصفراء: <b>'+totalYellow+'</b></span><span>🟥 إجمالي الحمراء: <b>'+totalRed+'</b></span><span>⛔ الإيقافات: <b>'+totalSuspensions+'</b></span></div>'+(teamBlocks.length?teamBlocks.join(''):'<div class="pws-empty">لا توجد بطاقات مسجلة في كشوفات هذه البطولة حتى الآن.</div>')+'</div>';
+    const emptyMessage=query?'لا توجد سجلات إنذارات تطابق اسم اللاعب الذي بحثت عنه.':'لا توجد بطاقات أو إيقافات مسجلة لهذا الفريق في البطولة المختارة.';
+    box.innerHTML='<div class="pws-manager-log"><div class="pws-log-title"><div><h4>📋 سجل إنذارات المدير</h4><small>🏆 '+E(tour.name||tour.title||'')+'　 ·　 ⚽ '+E(teams[0]?.name||'')+'</small></div><span class="pws-log-total">'+totalPlayers+' لاعب</span></div><div class="pws-log-summary"><span>🟨 إجمالي الصفراء: <b>'+totalYellow+'</b></span><span>🟥 إجمالي الحمراء: <b>'+totalRed+'</b></span><span>⛔ الإيقافات: <b>'+totalSuspensions+'</b></span></div>'+(teamBlocks.length?teamBlocks.join(''):'<div class="pws-empty">'+emptyMessage+'</div>')+'</div>';
   }
   function showStatus(msg,ok){const box=$('pwsStatus');if(!box)return;box.textContent=msg;box.className='pws-status '+(ok?'ok':'err');}
   window.savePlayerWarningRules=function(){
@@ -22580,11 +22644,11 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   function buildUI(){
     const bar=$('playersCommandBar'),management=$('playersManagementPanels');if(!bar||!management)return false;
     if(!$('playerWarningSystemToggle')){const button=document.createElement('button');button.type='button';button.id='playerWarningSystemToggle';button.className='players-command-btn public';button.title='فتح ضبط قواعد الإنذارات والإيقاف';button.setAttribute('aria-label','ضبط الإنذارات');button.innerHTML='<span class="players-command-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.02a1.7 1.7 0 0 0-1.74.44l-.06.06h-3.4l-.06-.09a1.7 1.7 0 0 0-1.63-.83l-.1.01-1.7-2.94.06-.07A1.7 1.7 0 0 0 9.1 14.7l-.08-.05v-3.4l.08-.05a1.7 1.7 0 0 0 .34-1.88l-.06-.07 1.7-2.94.1.01a1.7 1.7 0 0 0 1.63-.83l.06-.09h3.4l.06.06a1.7 1.7 0 0 0 1.74.44l.09-.02 1.7 2.94-.06.06A1.7 1.7 0 0 0 19.4 10.8l.08.05v3.4z" transform="translate(-2 -1)"/><path d="M12 2v2M22 12h-2M12 22v-2M2 12h2"/></svg></span><span>ضبط الإنذارات</span>';button.addEventListener('click',openPanel);const undo=$('playersUndoIconBtn');if(undo)bar.insertBefore(button,undo);else bar.appendChild(button);}
-    const button=$('playerWarningSystemToggle');if(button)button.style.display=canManage()?'inline-flex':'none';
+    const button=$('playerWarningSystemToggle');if(button){const allowed=canManage();button.hidden=!allowed;button.setAttribute('aria-hidden',allowed?'false':'true');button.style.setProperty('display',allowed?'inline-flex':'none','important');}
     if(!$(RULE_PANEL)){
       const panel=document.createElement('div');panel.id=RULE_PANEL;panel.className='players-admin-panel';panel.setAttribute('data-perm','players');
-      panel.innerHTML='<h3>⚙️ ضبط قواعد الإنذارات وإيقاف اللاعبين</h3><div class="players-mini-note">يمكن للمدير إعداد عدة قواعد لكل بطولة وترتيبها. تُطبّق قواعد الصفراء بالتتابع مع دورات اللاعب، وتبدأ دورة جديدة من الصفر بعد إكمال الإيقاف مع بقاء السجل التاريخي.</div><div class="pws-form-grid"><div class="pws-field pws-full"><label>🏆 البطولة</label><select id="pwsTournament"><option value="">— اختر البطولة —</option></select></div><div class="pws-field"><label>نوع القاعدة</label><select id="pwsRuleType"><option value="yellow">🟨 بطاقات صفراء</option><option value="red">🟥 بطاقة حمراء</option></select></div><div class="pws-field" id="pwsRuleThresholdWrap"><label>عدد البطاقات الصفراء</label><input id="pwsRuleThreshold" type="number" min="1" max="99" value="3" inputmode="numeric"></div><div class="pws-field" id="pwsRuleModeWrap"><label>طريقة احتساب الصفراء</label><select id="pwsRuleMode"><option value="scattered">متفرقة — طوال البطولة</option><option value="consecutive">متتالية — مباريات متتالية</option></select></div><div class="pws-field"><label>عدد مباريات الإيقاف</label><input id="pwsRuleMatches" type="number" min="1" max="20" value="1" inputmode="numeric"></div><div class="pws-field pws-full pws-editor-buttons"><button type="button" id="pwsRuleAddButton" class="btn primary" onclick="addPlayerWarningRule()">➕ إضافة القاعدة إلى القائمة</button><button type="button" id="pwsRuleCancelButton" class="btn secondary" style="display:none" onclick="cancelEditPlayerWarningRule()">إلغاء التعديل</button></div></div><div class="pws-help"><b>آلية الاحتساب:</b> مثال: القاعدة الأولى (3 صفراء = إيقاف مباراة)، وبعد إكمال الإيقاف يبدأ احتساب اللاعب من الصفر وفق القاعدة الثانية، ثم الثالثة، وبعد آخر قاعدة تعود الدورة إلى الأولى. كل إيقاف يُسجّل كسطر مستقل للاعب نفسه (الإيقاف الأول، الثاني، الثالث...). البطاقات القديمة لا تُحذف وتبقى ظاهرة في السجل التاريخي. قواعد الحمراء مستقلة وتُطبّق بالتتابع عند تسجيل البطاقة الحمراء في الكشف.</div><div class="pws-rule-list-wrap"><h4>📑 القواعد المضافة لهذه البطولة</h4><div id="pwsRulesList"></div><div class="pws-commit-row"><button type="button" class="btn primary" onclick="savePlayerWarningRules()">💾 تثبيت القواعد للبطولة</button><button type="button" class="btn secondary" onclick="playersClosePanels()">إغلاق</button></div></div><div id="pwsStatus" class="pws-status"></div><div id="pwsPreview"></div>';
-      management.appendChild(panel);$('pwsTournament')?.addEventListener('change',fillRules);$('pwsRuleType')?.addEventListener('change',toggleRuleFields);
+      panel.innerHTML='<h3>⚙️ ضبط قواعد الإنذارات وإيقاف اللاعبين</h3><div class="players-mini-note">يمكن للمدير إعداد عدة قواعد لكل بطولة وترتيبها. تُطبّق قواعد الصفراء بالتتابع مع دورات اللاعب، وتبدأ دورة جديدة من الصفر بعد إكمال الإيقاف مع بقاء السجل التاريخي.</div><div class="pws-form-grid"><div class="pws-field pws-full"><label>🏆 البطولة</label><select id="pwsTournament"><option value="">— اختر البطولة —</option></select></div><div class="pws-field"><label>نوع القاعدة</label><select id="pwsRuleType"><option value="yellow">🟨 بطاقات صفراء</option><option value="red">🟥 بطاقة حمراء</option></select></div><div class="pws-field" id="pwsRuleThresholdWrap"><label>عدد البطاقات الصفراء</label><input id="pwsRuleThreshold" type="number" min="1" max="99" value="3" inputmode="numeric"></div><div class="pws-field" id="pwsRuleModeWrap"><label>طريقة احتساب الصفراء</label><select id="pwsRuleMode"><option value="scattered">متفرقة — طوال البطولة</option><option value="consecutive">متتالية — مباريات متتالية</option></select></div><div class="pws-field"><label>عدد مباريات الإيقاف</label><input id="pwsRuleMatches" type="number" min="1" max="20" value="1" inputmode="numeric"></div><div class="pws-field pws-full pws-editor-buttons"><button type="button" id="pwsRuleAddButton" class="btn primary" onclick="addPlayerWarningRule()">➕ إضافة القاعدة إلى القائمة</button><button type="button" id="pwsRuleCancelButton" class="btn secondary" style="display:none" onclick="cancelEditPlayerWarningRule()">إلغاء التعديل</button></div></div><div class="pws-help"><b>آلية الاحتساب:</b> مثال: القاعدة الأولى (3 صفراء = إيقاف مباراة)، وبعد إكمال الإيقاف يبدأ احتساب اللاعب من الصفر وفق القاعدة الثانية، ثم الثالثة، وبعد آخر قاعدة تعود الدورة إلى الأولى. كل إيقاف يُسجّل كسطر مستقل للاعب نفسه (الإيقاف الأول، الثاني، الثالث...). البطاقات القديمة لا تُحذف وتبقى ظاهرة في السجل التاريخي. قواعد الحمراء مستقلة وتُطبّق بالتتابع عند تسجيل البطاقة الحمراء في الكشف.</div><div class="pws-rule-list-wrap"><h4>📑 القواعد المضافة لهذه البطولة</h4><div id="pwsRulesList"></div><div class="pws-commit-row"><button type="button" class="btn primary" onclick="savePlayerWarningRules()">💾 تثبيت القواعد للبطولة</button><button type="button" class="btn secondary" onclick="playersClosePanels()">إغلاق</button></div></div><div id="pwsStatus" class="pws-status"></div><div id="pwsLogFilters" class="pws-log-filters" style="display:none"><div class="pws-log-filter-field"><label for="pwsLogTeam">⚽ اختر الفريق</label><select id="pwsLogTeam" disabled><option value="">— اختر البطولة أولاً —</option></select></div><div class="pws-log-filter-field"><label for="pwsPlayerSearch">🔎 البحث عن اسم لاعب</label><input id="pwsPlayerSearch" type="search" aria-label="البحث عن لاعب في سجل الإنذارات" placeholder="اكتب اسم اللاعب للبحث" disabled></div></div><div id="pwsPreview"></div>';
+      management.appendChild(panel);$('pwsTournament')?.addEventListener('change',fillRules);$('pwsRuleType')?.addEventListener('change',toggleRuleFields);$('pwsLogTeam')?.addEventListener('change',()=>{selectedLogTeamId=S($('pwsLogTeam')?.value);if($('pwsPlayerSearch'))$('pwsPlayerSearch').disabled=!selectedLogTeamId;renderPreview();});$('pwsPlayerSearch')?.addEventListener('input',renderPreview);
     }
     return true;
   }
@@ -22593,7 +22657,7 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
   function init(){if(!buildUI()){setTimeout(init,250);return;}fillTournaments();const root=$('players');if(root&&typeof MutationObserver!=='undefined'){const observer=new MutationObserver(()=>queueDecorate());observer.observe(root,{childList:true,subtree:true});}
     ['manar_match_sheets_v1','manar_match_sheets_v2','manar_match_sheets_v3','manar_sports_v2'].forEach(key=>window.addEventListener('storage',e=>{if(!e.key||e.key===key){queueDecorate();updateSuspended();renderPreview();}}));
     window.addEventListener('focus',()=>{queueDecorate();updateSuspended();renderPreview();});setTimeout(queueDecorate,300);setTimeout(queueDecorate,1000);setTimeout(updateSuspended,600);
-    const authObserver=new MutationObserver(()=>{const b=$('playerWarningSystemToggle');if(b)b.style.display=canManage()?'inline-flex':'none';});authObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+    const syncWarningIconAccess=()=>{const b=$('playerWarningSystemToggle');if(!b)return;const allowed=canManage();b.hidden=!allowed;b.setAttribute('aria-hidden',allowed?'false':'true');b.style.setProperty('display',allowed?'inline-flex':'none','important');if(!allowed)$(RULE_PANEL)?.classList.remove('show');};const authObserver=new MutationObserver(syncWarningIconAccess);authObserver.observe(document.body,{attributes:true,attributeFilter:['class']});window.addEventListener('storage',syncWarningIconAccess);window.addEventListener('focus',syncWarningIconAccess);syncWarningIconAccess();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
