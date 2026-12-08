@@ -22650,6 +22650,50 @@ function renderQuestionAdmin(){
 }
 function stopMusic(){const v=$('challengeMusic');if(v){v.pause();try{v.currentTime=0}catch(e){}}}
 function playMusic(){const v=$('challengeMusic');if(!v||setting().musicEnabled===false)return;v.volume=Math.max(0,Math.min(1,Number(setting().musicVolume??45)/100));const p=v.play();if(p&&p.catch)p.catch(()=>{});}
+// Sound-design references: Mixkit correct-answer/game-show tones and wrong-answer buzzers;
+// Pixabay "Correct" (156911) and "Wrong Answer" (126515). The quiz plays locally synthesized
+// tones, not remote audio files, so the effects remain available offline.
+let challengeAudioContext=null;
+function getChallengeAudioContext(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return null;
+  if(!challengeAudioContext||challengeAudioContext.state==='closed')challengeAudioContext=new AudioCtx();
+  return challengeAudioContext;
+ }catch(e){return null;}
+}
+function unlockChallengeAudio(){
+ const ctx=getChallengeAudioContext();
+ if(ctx&&ctx.state==='suspended'&&typeof ctx.resume==='function')ctx.resume().catch(()=>{});
+}
+function scheduleChallengeTone(ctx,frequency,start,duration,waveform,volume,endFrequency,filterFrequency){
+ const oscillator=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+ oscillator.type=waveform;
+ oscillator.frequency.setValueAtTime(frequency,start);
+ if(endFrequency&&endFrequency>0)oscillator.frequency.exponentialRampToValueAtTime(endFrequency,start+duration);
+ filter.type='lowpass';filter.frequency.setValueAtTime(filterFrequency||3200,start);filter.Q.value=.7;
+ gain.gain.setValueAtTime(.0001,start);
+ gain.gain.exponentialRampToValueAtTime(volume,start+.025);
+ gain.gain.setValueAtTime(volume,start+duration*.68);
+ gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ oscillator.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+ oscillator.start(start);oscillator.stop(start+duration+.03);
+}
+function playChallengeResultTone(correct){
+ const ctx=getChallengeAudioContext();if(!ctx)return;
+ const play=()=>{
+  const now=ctx.currentTime+.025;
+  if(correct){
+   // Bright ascending success chime, clearly separate from the countdown music.
+   [523.25,659.25,783.99,1046.5].forEach((hz,i)=>scheduleChallengeTone(ctx,hz,now+i*.115,.28,'sine',.105,hz*1.006,3600));
+  }else{
+   // Short low descending game-show buzzer for an incorrect or unanswered question.
+   scheduleChallengeTone(ctx,185,now,.29,'sawtooth',.105,132,900);
+   scheduleChallengeTone(ctx,142,now+.31,.34,'sawtooth',.095,98,850);
+  }
+ };
+ if(ctx.state==='suspended'&&typeof ctx.resume==='function')ctx.resume().then(play).catch(()=>{});else play();
+}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function startTimer(){
  stopTimer();seconds=15;updateTimer();
@@ -22724,7 +22768,7 @@ function begin(){
  const name=String($('challengePlayerName').value||'').trim().slice(0,24);if(!name)return alert('اكتب اسم المتسابق أولاً.');
  const level=$('challengeDifficulty').value;let pool=questions().filter(q=>level==='all'||q.difficulty===level);
  if(!pool.length)return alert('لا توجد أسئلة في المستوى المختار حالياً.');
- player=name;score=0;correctCount=0;round=pool.sort(()=>Math.random()-.5);roundIndex=0;
+ player=name;score=0;correctCount=0;round=pool.sort(()=>Math.random()-.5);roundIndex=0;unlockChallengeAudio();
  selectedAnswer=null;hiddenAnswerIndexes=new Set();usedLifelines={switch:false,fifty:false,consultant:false};
  $('challengeWelcome').hidden=true;$('challengeResult').hidden=true;$('challengeGame').hidden=false;
  $('challengeConsultantPanel').hidden=true;
@@ -22757,6 +22801,7 @@ function finishAnswer(choice,timedOut){
  if(choice===correct){score+=10;correctCount++;$('challengeFeedback').textContent='✨ إجابة صحيحة! +10 نقاط';$('challengeFeedback').style.color='#078b57'}
  else if(choice===-1){$('challengeFeedback').textContent='⏰ انتهى الوقت! لم يتم اعتماد إجابة';$('challengeFeedback').style.color='#c92a2a'}
  else{$('challengeFeedback').textContent=timedOut?'⏰ انتهى الوقت، وإجابتك غير صحيحة':'❌ إجابة غير صحيحة';$('challengeFeedback').style.color='#c92a2a'}
+ playChallengeResultTone(choice===correct);
  $('challengeSelectionHint').textContent='تم إظهار الإجابة الصحيحة باللون الأخضر.';
  $('challengeScore').textContent='النقاط: '+score;
  $('challengeConsultantPanel').hidden=true;updateLifelineButtons();
