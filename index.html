@@ -22802,7 +22802,8 @@ function begin(){
  let pool=all.filter(q=>!used.has(String(q.id)));
  // لا نعيد أي سؤال قبل استنفاد أسئلة المستوى المحدد؛ بعدها تبدأ دورة جديدة لذلك المستوى فقط.
  if(!pool.length){const ids=new Set(all.map(q=>String(q.id)));dbRef().challengeUsedQuestionIds=arr(dbRef().challengeUsedQuestionIds).filter(id=>!ids.has(String(id)));pool=all.slice();if(typeof window.save==='function')window.save();}
- player=name;score=0;correctCount=0;round=pool.sort(()=>Math.random()-.5);roundIndex=0;unlockChallengeAudio();
+ player=name;score=0;correctCount=0;round=pool.sort(()=>Math.random()-.5);roundIndex=0;
+ // لا نستدعي دالة فتح صوت غير معرّفة؛ تشغيل الموسيقى يتم من playMusic بعد بدء الجولة مباشرة.
  selectedAnswer=null;hiddenAnswerIndexes=new Set();usedLifelines={switch:false,fifty:false,consultant:false};
  $('challengeWelcome').hidden=true;$('challengeResult').hidden=true;$('challengeGame').hidden=false;
  $('challengeConsultantPanel').hidden=true;
