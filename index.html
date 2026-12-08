@@ -22615,19 +22615,81 @@ const SEED=[{"id": "seed_1", "question": "كم مرة فاز منتخب البر
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=v=>Array.isArray(v)?v:[];
+const CHALLENGE_STORAGE_KEY='manar_sports_v2';
 let round=[],roundIndex=0,score=0,correctCount=0,player='',timer=null,seconds=15,locked=false;
 let selectedAnswer=null,hiddenAnswerIndexes=new Set(),usedLifelines={switch:false,fifty:false,consultant:false};
-let dbRef=()=>window.db&&typeof window.db==='object'?window.db:null;
+function dbRef(){
+ try{if(window.db&&typeof window.db==='object')return window.db}catch(e){}
+ try{if(typeof db!=='undefined'&&db&&typeof db==='object')return db}catch(e){}
+ return null;
+}
+function syncChallengeDb(d){
+ if(!d||typeof d!=='object')return;
+ try{window.db=d}catch(e){}
+ try{if(typeof db!=='undefined'&&db!==d)db=d}catch(e){}
+}
+function readSavedChallengeData(){
+ try{const raw=localStorage.getItem(CHALLENGE_STORAGE_KEY);const saved=raw?JSON.parse(raw):null;return saved&&typeof saved==='object'?saved:null}catch(e){return null}
+}
+function normalizeDifficulty(value){
+ const v=String(value??'').trim().toLowerCase();
+ if(['سهل','easy','beginner','سهلة','مبتدئ','مبتدئة'].includes(v))return 'سهل';
+ if(['متوسط','medium','intermediate','متوسطة'].includes(v))return 'متوسط';
+ if(['صعب','hard','advanced','صعبة'].includes(v))return 'صعب';
+ return 'سهل';
+}
+function normalizeQuestion(q,index=0){
+ if(!q||typeof q!=='object')return null;
+ const question=String(q.question??q.text??q.title??q.prompt??'').trim();
+ const rawOptions=Array.isArray(q.options)?q.options:(Array.isArray(q.choices)?q.choices:(Array.isArray(q.answers)?q.answers:[]));
+ const options=rawOptions.map(o=>String(o&&typeof o==='object'?(o.text??o.label??o.value??''):o).trim());
+ if(!question||options.length!==4||options.some(x=>!x))return null;
+ const rawAnswer=q.answer??q.correctIndex??q.correctAnswerIndex??q.correctOptionIndex??q.correctAnswer??q.correctOption??q.correct;
+ let answer=(rawAnswer===null||rawAnswer===undefined||String(rawAnswer).trim()==='')?NaN:Number(rawAnswer);
+ if(!Number.isInteger(answer)||answer<0||answer>3){
+  const a=String(rawAnswer??'').trim();
+  const letters={'أ':0,'ا':0,'A':0,'a':0,'ب':1,'B':1,'b':1,'ج':2,'C':2,'c':2,'د':3,'D':3,'d':3};
+  if(Object.prototype.hasOwnProperty.call(letters,a))answer=letters[a];
+  else answer=options.findIndex(x=>x===a);
+ }
+ if(!Number.isInteger(answer)||answer<0||answer>3)return null;
+ return {...q,id:String(q.id??('legacy_challenge_'+index)),question,options,answer,difficulty:normalizeDifficulty(q.difficulty??q.level??q.category)};
+}
+function normalizedQuestionList(list){return arr(list).map((q,i)=>normalizeQuestion(q,i)).filter(Boolean)}
 function canManage(){try{return (typeof currentRole!=='undefined'&&currentRole==='admin')||(typeof window.hasPermission==='function'&&(window.hasPermission('media')||window.hasPermission('settings')))}catch(e){return false}}
 function ensureData(){
- const d=dbRef();if(!d)return false;
- if(!Array.isArray(d.challengeQuestions))d.challengeQuestions=[];
- if(!Array.isArray(d.challengeScores))d.challengeScores=[];
- if(!d.challengeSettings||typeof d.challengeSettings!=='object')d.challengeSettings={musicEnabled:true,musicVolume:45};
- if(!d.challengeQuestions.length){d.challengeQuestions=SEED.map(x=>({...x}));if(typeof window.save==='function')window.save();}
+ const d=dbRef();if(!d||typeof d!=='object')return false;
+ syncChallengeDb(d);
+ const saved=readSavedChallengeData();
+ const before=JSON.stringify({q:d.challengeQuestions,s:d.challengeScores,c:d.challengeSettings});
+ let bank=arr(d.challengeQuestions).slice();
+ // استعادة حقول التحدي المحفوظة قبل إعادة بناء قاعدة المنصة الرئيسية.
+ // منشئ قاعدة الإصدار السابق لم يكن يحتفظ بحقول challenge داخل الكائن المعاد تحميله.
+ if(saved&&Array.isArray(saved.challengeQuestions)){
+  const seen=new Set(bank.map(q=>String(q?.id??q?.question??'')));
+  saved.challengeQuestions.forEach(q=>{const key=String(q?.id??q?.question??'');if(key&&!seen.has(key)){bank.push(q);seen.add(key)}});
+ }
+ let valid=normalizedQuestionList(bank);
+ // ضمان وجود أسئلة صالحة في كل مستوى، حتى لا يعلق البدء عند اختيار مستوى فارغ.
+ for(const level of ['سهل','متوسط','صعب']){
+  if(!valid.some(q=>q.difficulty===level)){
+   bank.push(...SEED.filter(q=>q.difficulty===level).map(q=>({...q})));
+   valid=normalizedQuestionList(bank);
+  }
+ }
+ if(!valid.length){bank=SEED.map(q=>({...q}));valid=normalizedQuestionList(bank)}
+ d.challengeQuestions=valid;
+ if(!Array.isArray(d.challengeScores)||!d.challengeScores.length)d.challengeScores=saved&&Array.isArray(saved.challengeScores)?saved.challengeScores:[];
+ if(!d.challengeSettings||typeof d.challengeSettings!=='object')d.challengeSettings=saved?.challengeSettings&&typeof saved.challengeSettings==='object'?saved.challengeSettings:{musicEnabled:true,musicVolume:45};
+ syncChallengeDb(d);
+ const after=JSON.stringify({q:d.challengeQuestions,s:d.challengeScores,c:d.challengeSettings});
+ if(before!==after){
+  try{if(typeof window.save==='function')window.save();else localStorage.setItem(CHALLENGE_STORAGE_KEY,JSON.stringify(d))}
+  catch(e){console.warn('Challenge bank persistence skipped:',e)}
+ }
  return true;
 }
-function questions(){return arr(dbRef()?.challengeQuestions).filter(q=>q&&String(q.question||'').trim()&&arr(q.options).length===4&&Number.isInteger(Number(q.answer))&&Number(q.answer)>=0&&Number(q.answer)<=3)}
+function questions(){return normalizedQuestionList(dbRef()?.challengeQuestions)}
 function setting(){return dbRef()?.challengeSettings||{musicEnabled:true,musicVolume:45}}
 function updateStats(){
  const qs=questions();$('challengeBankCount').textContent=qs.length;
@@ -22661,6 +22723,9 @@ function playMusic(){
  try{v.currentTime=0}catch(e){}
  const p=v.play();if(p&&p.catch)p.catch(()=>{});
 }
+// ملفات الصوت أصبحت عناصر audio مستقلة؛ لا حاجة إلى AudioContext،
+// وهذه الدالة تحافظ على استدعاء فتح الصوت أثناء نقرة المستخدم دون تعطيل بدء الجولة.
+function unlockChallengeAudio(){return true;}
 function playChallengeAudio(id){
  const a=$(id);if(!a)return;
  try{a.pause();a.currentTime=0;a.volume=1}catch(e){}
@@ -22830,8 +22895,10 @@ function saveMusicSettings(){
 }
 function refresh(){if(!ensureData())return;updateStats()}
 function openChallenge(){refresh()}
-document.addEventListener('DOMContentLoaded',()=>{
- ensureData();refresh();
+function initializeSportsChallenge(){
+ if(window.__sportsChallengeInitialized)return;
+ window.__sportsChallengeInitialized=true;
+ try{ensureData();refresh()}catch(e){console.error('Sports challenge initialization failed:',e)}
  $('challengeStartBtn')?.addEventListener('click',begin);
  $('challengeAddQuestion')?.addEventListener('click',addQuestion);
  $('challengeImportBtn')?.addEventListener('click',importQuestions);
@@ -22847,8 +22914,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('challengeResult')?.addEventListener('click',e=>{if(e.target.closest('#challengePlayAgain')){$('challengeResult').hidden=true;$('challengeWelcome').hidden=false;refresh()}if(e.target.closest('#challengeBackHome')){$('challengeResult').hidden=true;$('challengeWelcome').hidden=false}});
  document.addEventListener('click',e=>{if(e.target.closest('#nav button[data-page="challengeSection"]'))setTimeout(openChallenge,50)});
  window.addEventListener('storage',e=>{if(e.key==='manar_sports_v2')setTimeout(refresh,100)});
-});
+}
 window.refreshSportsChallenge=refresh;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeSportsChallenge,{once:true});
+else initializeSportsChallenge();
 })();
 </script>
 
