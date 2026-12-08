@@ -22616,6 +22616,8 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=v=>Array.isArray(v)?v:[];
 const CHALLENGE_STORAGE_KEY='manar_sports_v2';
+const CHALLENGE_NAME_KEY='manar_sports_challenge_last_name_v1';
+const CHALLENGE_PLAYERS_KEY='manar_sports_challenge_players_v1';
 let round=[],roundIndex=0,score=0,correctCount=0,player='',timer=null,seconds=15,locked=false;
 let selectedAnswer=null,hiddenAnswerIndexes=new Set(),usedLifelines={switch:false,fifty:false,consultant:false};
 function dbRef(){
@@ -22701,8 +22703,32 @@ function updateStats(){
  $('challengeMusicVolume').value=Number(setting().musicVolume??45);
  renderLeaderboard();renderQuestionAdmin();
 }
+function readLocalChallengePlayers(){
+ try{const x=JSON.parse(localStorage.getItem(CHALLENGE_PLAYERS_KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}
+}
+function saveChallengePlayerName(name){
+ try{const clean=String(name||'').trim().slice(0,24);if(clean)localStorage.setItem(CHALLENGE_NAME_KEY,clean)}catch(e){console.warn('Challenge player name storage unavailable:',e)}
+}
+function saveChallengeRecord(record){
+ const d=dbRef();
+ try{
+  const local=readLocalChallengePlayers();
+  if(!local.some(x=>x.id===record.id))local.push(record);
+  localStorage.setItem(CHALLENGE_PLAYERS_KEY,JSON.stringify(local.slice(-500)));
+ }catch(e){console.warn('Challenge local results storage unavailable:',e)}
+ if(d&&typeof d==='object'){
+  if(!Array.isArray(d.challengeScores))d.challengeScores=[];
+  if(!d.challengeScores.some(x=>x.id===record.id))d.challengeScores.push(record);
+  d.challengeScores=d.challengeScores.slice(-500);
+  try{if(typeof window.save==='function')window.save();}catch(e){console.warn('Challenge platform save skipped:',e)}
+ }
+ renderLeaderboard();
+}
 function renderLeaderboard(){
- const box=$('challengeLeaderboard'),scores=arr(dbRef()?.challengeScores).slice().sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)||(Number(b.correct)||0)-(Number(a.correct)||0)).slice(0,10);
+ const box=$('challengeLeaderboard');if(!box)return;
+ const merged=[...arr(dbRef()?.challengeScores),...readLocalChallengePlayers()];
+ const unique=new Map();merged.forEach(x=>{const id=String(x?.id||`${x?.name||''}_${x?.playedAt||''}`);if(!unique.has(id))unique.set(id,x)});
+ const scores=[...unique.values()].sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)||(Number(b.correct)||0)-(Number(a.correct)||0)).slice(0,10);
  box.innerHTML=scores.length?scores.map((x,i)=>`<div class="challenge-leader-row"><span class="challenge-leader-rank">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</span><span class="challenge-leader-name">${esc(x.name||'متسابق')}</span><span class="challenge-leader-score">${Number(x.score)||0} نقطة</span></div>`).join(''):'<div class="empty">لا توجد نتائج حتى الآن</div>';
 }
 function renderQuestionAdmin(){
@@ -22712,11 +22738,16 @@ function renderQuestionAdmin(){
  const qs=questions();
  box.innerHTML=qs.length?qs.slice(0,80).map((q,i)=>`<div class="challenge-question-row"><span>${i+1}. ${esc(q.question)}</span><small>${esc(q.difficulty||'سهل')}</small>${String(q.id||'').startsWith('seed_')?'<small>أساسي</small>':`<button type="button" data-challenge-delete="${esc(q.id)}">حذف</button>`}</div>`).join('')+(qs.length>80?`<small>يُعرض أول 80 سؤالاً من أصل ${qs.length} سؤال.</small>`:''):'<div class="empty">لا توجد أسئلة محفوظة.</div>';
 }
+function stopChallengeResultAudio(){
+ ['challengeCorrectAudio','challengeWrongAudio'].forEach(id=>{const a=$(id);if(a){try{a.pause();a.currentTime=0}catch(e){}}});
+}
 function stopMusic(){
  const v=$('challengeMusic');
  if(v){v.pause();try{v.currentTime=0}catch(e){}}
 }
 function playMusic(){
+ // أوقف أي نغمة نتيجة سابقة تماماً قبل بدء موسيقى السؤال الجديد.
+ stopChallengeResultAudio();
  const v=$('challengeMusic');
  if(!v||setting().musicEnabled===false)return;
  v.volume=Math.max(0,Math.min(1,Number(setting().musicVolume??45)/100));
@@ -22810,6 +22841,7 @@ function openConsultantChat(){
 function begin(){
  if(!ensureData())return alert('قاعدة بيانات المنصة غير جاهزة حالياً.');
  const name=String($('challengePlayerName').value||'').trim().slice(0,24);if(!name)return alert('اكتب اسم المتسابق أولاً.');
+ saveChallengePlayerName(name);
  const level=$('challengeDifficulty').value;let pool=questions().filter(q=>level==='all'||q.difficulty===level);
  if(!pool.length)return alert('لا توجد أسئلة في المستوى المختار حالياً.');
  player=name;score=0;correctCount=0;round=pool.sort(()=>Math.random()-.5);roundIndex=0;unlockChallengeAudio();
@@ -22850,13 +22882,24 @@ function finishAnswer(choice,timedOut){
  $('challengeSelectionHint').textContent='تم إظهار الإجابة الصحيحة باللون الأخضر.';
  $('challengeScore').textContent='النقاط: '+score;
  $('challengeConsultantPanel').hidden=true;updateLifelineButtons();
- setTimeout(()=>{roundIndex++;if(roundIndex<round.length){playMusic();showQuestion()}else finishRound()},2300);
+ // في الإجابة الخاطئة تنتهي محاولة المتسابق وتعود الواجهة إلى شاشة البداية.
+ // نحتفظ بالاسم والنتيجة محلياً ونحاول حفظها أيضاً في قاعدة المنصة.
+ if(choice!==correct && choice!==-1){
+  const record={id:'challenge_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:player,score,correct:correctCount,total:round.length,playedAt:new Date().toISOString(),reason:'wrong_answer'};
+  saveChallengeRecord(record);
+  setTimeout(()=>{
+   stopChallengeResultAudio();stopMusic();stopTimer();
+   $('challengeGame').hidden=true;$('challengeResult').hidden=true;$('challengeWelcome').hidden=false;
+   $('challengePlayerName').value=player;saveChallengePlayerName(player);refresh();
+  },2300);
+  return;
+ }
+ setTimeout(()=>{roundIndex++;if(roundIndex<round.length){stopChallengeResultAudio();playMusic();showQuestion()}else finishRound()},2300);
 }
 function finishRound(){
  stopTimer();stopMusic();$('challengeGame').hidden=true;$('challengeResult').hidden=false;
- const d=dbRef();const record={id:'challenge_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:player,score,correct:correctCount,total:round.length,playedAt:new Date().toISOString()};
- d.challengeScores.push(record);d.challengeScores=d.challengeScores.slice(-500);
- if(typeof window.save==='function')window.save();
+ const record={id:'challenge_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:player,score,correct:correctCount,total:round.length,playedAt:new Date().toISOString(),reason:'completed'};
+ saveChallengeRecord(record);
  $('challengeResult').innerHTML=`<div class="result-icon">🏆</div><h3>أحسنت يا ${esc(player)}!</h3><div class="result-score">${score} نقطة</div><p>الإجابات الصحيحة: ${correctCount} من ${round.length}</p><button class="btn" id="challengePlayAgain">🔄 جولة جديدة</button><button class="btn secondary" id="challengeBackHome">العودة إلى البداية</button>`;
  updateStats();
 }
@@ -22899,6 +22942,12 @@ function initializeSportsChallenge(){
  if(window.__sportsChallengeInitialized)return;
  window.__sportsChallengeInitialized=true;
  try{ensureData();refresh()}catch(e){console.error('Sports challenge initialization failed:',e)}
+ const playerNameInput=$('challengePlayerName');
+ if(playerNameInput){
+  try{playerNameInput.value=localStorage.getItem(CHALLENGE_NAME_KEY)||''}catch(e){}
+  playerNameInput.addEventListener('input',()=>saveChallengePlayerName(playerNameInput.value));
+  playerNameInput.addEventListener('change',()=>saveChallengePlayerName(playerNameInput.value));
+ }
  $('challengeStartBtn')?.addEventListener('click',begin);
  $('challengeAddQuestion')?.addEventListener('click',addQuestion);
  $('challengeImportBtn')?.addEventListener('click',importQuestions);
