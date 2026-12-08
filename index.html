@@ -1118,6 +1118,29 @@ body>header #platformDescriptionText{
   </div>
   <div class="challenge-admin" id="challengeAdminPanel" hidden>
     <div class="challenge-admin-heading"><div><span>⚙️ إدارة التحدي</span><small>إضافة الأسئلة وإدارة بنك التحدي وإعدادات الموسيقى</small></div><span class="challenge-admin-lock">للمدير والمخولين فقط</span></div>
+    <div class="challenge-ai-bank-box">
+      <div class="challenge-ai-title-row"><div><h3>🤖 تحديث بنك المعلومات بالذكاء الاصطناعي</h3><p>أنشئ دفعات من الأسئلة الرياضية، راجعها، ثم أضفها إلى البنك دون تكرار.</p></div><span class="challenge-ai-target">الهدف: 5,000 سؤال</span></div>
+      <div class="challenge-ai-progress-wrap"><div class="challenge-ai-progress-label"><strong><span id="challengeAITotalCount">0</span> / 5,000 سؤال</strong><b id="challengeAIProgressPercent">0%</b></div><div class="challenge-ai-progress"><span id="challengeAIProgressBar"></span></div></div>
+      <div class="challenge-ai-levels">
+        <div><span>🟢 السهل</span><strong><b id="challengeAIEasyCount">0</b> / 2,000</strong><small>متبقي <b id="challengeAIEasyRemain">2,000</b></small></div>
+        <div><span>🔵 المتوسط</span><strong><b id="challengeAIMediumCount">0</b> / 2,000</strong><small>متبقي <b id="challengeAIMediumRemain">2,000</b></small></div>
+        <div><span>🟣 الصعب</span><strong><b id="challengeAIHardCount">0</b> / 1,000</strong><small>متبقي <b id="challengeAIHardRemain">1,000</b></small></div>
+      </div>
+      <div class="challenge-ai-controls">
+        <div><label for="challengeAIDifficulty">المستوى المطلوب</label><select id="challengeAIDifficulty"><option value="auto">توزيع تلقائي حسب النقص</option><option value="سهل">سهل</option><option value="متوسط">متوسط</option><option value="صعب">صعب</option></select></div>
+        <div><label for="challengeAIBatchSize">عدد الأسئلة في الدفعة</label><select id="challengeAIBatchSize"><option value="10">10 أسئلة</option><option value="20" selected>20 سؤالاً</option><option value="30">30 سؤالاً</option><option value="50">50 سؤالاً</option></select></div>
+        <button type="button" class="challenge-ai-primary" id="challengeAIBuildPrompt">✨ تجهيز طلب التوليد</button>
+      </div>
+      <label class="challenge-ai-label" for="challengeAIPrompt">طلب جاهز للذكاء الاصطناعي</label>
+      <textarea id="challengeAIPrompt" rows="5" readonly placeholder="اختر المستوى والعدد ثم اضغط تجهيز طلب التوليد..."></textarea>
+      <div class="challenge-ai-actions"><button type="button" id="challengeAICopyPrompt">📋 نسخ الطلب</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">فتح ChatGPT ↗</a><a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">فتح Google AI Studio ↗</a></div>
+      <div class="challenge-ai-hint">طريقة الاستخدام: جهّز الطلب، انسخه إلى ChatGPT أو Gemini، واطلب إخراج JSON فقط. بعد ذلك الصق المصفوفة الناتجة في مربع الاستيراد أدناه، واعرض المعاينة قبل اعتماد الأسئلة. لا يحتاج الموقع إلى مفتاح API أو تخزين كلمة سر.</div>
+      <div class="challenge-ai-sources"><b>مراجع رياضية رسمية:</b> <a href="https://theifab.com/laws/latest/" target="_blank" rel="noopener noreferrer">قوانين كرة القدم – IFAB</a> · <a href="https://about.fiba.basketball/en/services/resource-hub/downloads" target="_blank" rel="noopener noreferrer">قوانين كرة السلة – FIBA</a> · <a href="https://worldathletics.org/about-iaaf/documents/technical-information" target="_blank" rel="noopener noreferrer">ألعاب القوى – World Athletics</a></div>
+      <label class="challenge-ai-label" for="challengeAIBulkJson">الصق هنا أسئلة الذكاء الاصطناعي بصيغة JSON</label>
+      <textarea id="challengeAIBulkJson" rows="6" placeholder='[{"question":"نص السؤال؟","options":["الخيار 1","الخيار 2","الخيار 3","الخيار 4"],"answer":0,"difficulty":"سهل","reference":"مصدر موثوق"}]'></textarea>
+      <div class="challenge-ai-actions"><button type="button" id="challengeAIPreviewBtn">🔎 فحص ومعاينة الدفعة</button><button type="button" id="challengeAIApproveBtn" disabled>✅ اعتماد وإضافة الأسئلة</button></div>
+      <div id="challengeAIPreviewSummary" class="challenge-ai-preview" aria-live="polite">لم يتم فحص أي دفعة بعد.</div>
+    </div>
     <div class="challenge-admin-grid">
       <div class="challenge-admin-box">
         <h3>➕ إضافة سؤال رياضي</h3>
@@ -1767,6 +1790,7 @@ window.auditAdd=auditAdd;
 })();
 
 /* مراجع صريحة لعناصر الصفحة - لتعمل بشكل صحيح على Android وChrome وWebView */
+const EXTRA=[{"id":"extra_1","question":"كم عدد الأشواط في مباراة كرة السلة وفق قوانين فيبا؟","options":["شوطان","3 أشواط","4 فترات","5 فترات"],"answer":2,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_2","question":"كم عدد لاعبي فريق الكرة الطائرة داخل الملعب؟","options":["5","6","7","8"],"answer":1,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_3","question":"ما الأداة الأساسية المستخدمة في رياضة الهوكي على الجليد؟","options":["مضرب خشبي","عصا وقرص","كرة بيضاوية","مضرب تنس"],"answer":1,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_4","question":"في أي رياضة يُستخدم مصطلح «ضربة إرسال» بشكل أساسي؟","options":["التنس","المصارعة","رفع الأثقال","الجمباز"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_5","question":"ما لون القميص الذي يرتديه متصدر الترتيب العام في طواف فرنسا؟","options":["الأحمر","الأصفر","الأزرق","الأبيض"],"answer":1,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_6","question":"ما اسم المكان الذي تُقام فيه مباريات الملاكمة؟","options":["الحلبة","المضمار","المسبح","الملعب الترابي"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_7","question":"أي رياضة تتضمن حركات مثل الشقلبة والوقوف على اليدين؟","options":["الجمباز","الرماية","التجديف","الكريكيت"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_8","question":"كم عدد الحلقات في الشعار الأولمبي؟","options":["4","5","6","7"],"answer":1,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_9","question":"ما الرياضة التي يُستخدم فيها مصطلح «ضربة جزاء»؟","options":["كرة القدم","كرة الطائرة","التنس","الغولف"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_10","question":"ما اسم السباق الذي يتنافس فيه السباحون في مسارات منفصلة؟","options":["سباق الحواجز","سباق السباحة","سباق التتابع بالدراجات","سباق الماراثون"],"answer":1,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_11","question":"أي رياضة تستخدم فيها الريشة والمضرب؟","options":["الاسكواش","الريشة الطائرة","البيسبول","الرجبي"],"answer":1,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_12","question":"ما اسم الشخص الذي يقود الدراجة في سباقات الطريق؟","options":["العداء","الدراج","الرامي","الملاح"],"answer":1,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_13","question":"أي رياضة تُمارس على بساط وتتضمن إسقاط المنافس وتثبيته؟","options":["المصارعة","السباحة","الرماية","التزلج"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_14","question":"في أي رياضة يُستخدم مصطلح «ضربة إرسال ساحقة»؟","options":["الكرة الطائرة","كرة اليد","الهوكي","الملاكمة"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_15","question":"ما اسم الأداة التي يضرب بها لاعب الغولف الكرة؟","options":["مضرب الغولف","مطرقة","عصا هوكي","مضرب كريكيت"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_16","question":"أي رياضة تعتمد على تسجيل الأهداف في سلة مرتفعة؟","options":["كرة السلة","كرة القدم","اليد","الطائرة"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_17","question":"ما الرياضة التي تتطلب ارتداء خوذة وركوب حصان في منافسات الفروسية؟","options":["الفروسية","التجديف","التنس","السباحة"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_18","question":"أي من هذه الرياضات تُمارس في الماء؟","options":["التجديف","المبارزة","الاسكواش","الجمباز"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_19","question":"ما اسم السباق الذي يتناوب فيه أفراد الفريق على قطع أجزاء المسافة؟","options":["التتابع","الماراثون","الحواجز","المشي الرياضي"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_20","question":"ما الرياضة التي تُستخدم فيها طاولة وشبكة صغيرة ومضارب خفيفة؟","options":["تنس الطاولة","التنس الأرضي","الاسكواش","البادمنتون"],"answer":0,"difficulty":"سهل","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_21","question":"كم يبلغ طول مضمار ألعاب القوى القياسي في الهواء الطلق للفة واحدة؟","options":["200 متر","300 متر","400 متر","500 متر"],"answer":2,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_22","question":"ما الجهة الدولية المشرفة على كرة السلة عالمياً؟","options":["FIFA","FIBA","FIVB","ITF"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_23","question":"كم عدد اللاعبين الأساسيين في فريق كرة اليد داخل الملعب بما فيهم الحارس؟","options":["5","6","7","8"],"answer":2,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_24","question":"ما المسافة الرسمية لسباق الماراثون؟","options":["40 كم","41 كم","42.195 كم","45 كم"],"answer":2,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_25","question":"في التنس، ماذا تعني نتيجة «40-40»؟","options":["نقطة حسم","تعادل (Deuce)","فوز بالمجموعة","إعادة الإرسال"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_26","question":"كم عدد الأشواط في مباراة كرة القدم الأمريكية NFL؟","options":["2","3","4","5"],"answer":2,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_27","question":"ما اسم البطولة السنوية الكبرى لسباق الدراجات في فرنسا؟","options":["جيرو إيطاليا","طواف فرنسا","فويلتا إسبانيا","سباق باريس-روبيه"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_28","question":"ما الجهة الدولية التي تنظم ألعاب القوى؟","options":["World Athletics","FIBA","FIDE","FIVB"],"answer":0,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_29","question":"كم عدد اللاعبين في فريق الرجبي يونيون داخل الملعب؟","options":["11","13","15","17"],"answer":2,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_30","question":"ما اسم الحركة التي يبدأ بها لاعب المبارزة النزال؟","options":["الإرسال","التحية ثم الاستعداد","رمية البداية","ضربة البداية"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_31","question":"في كرة الطائرة، كم لمسة كحد أقصى للفريق لإعادة الكرة (دون احتساب الصد)؟","options":["لمستان","3 لمسات","4 لمسات","5 لمسات"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_32","question":"أي بطولة تنس تُقام على الملاعب العشبية في لندن؟","options":["رولان غاروس","ويمبلدون","أستراليا المفتوحة","أمريكا المفتوحة"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_33","question":"كم حفرة تتكون منها الجولة التقليدية الكاملة في الغولف؟","options":["9","12","18","21"],"answer":2,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_34","question":"ما اسم السباق الشهير للتحمل في رياضة السيارات ومدته 24 ساعة؟","options":["داكار","لومان 24 ساعة","إندي 500","موناكو"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_35","question":"أي رياضة أولمبية تتضمن النتر والخطف؟","options":["رفع الأثقال","المبارزة","الرماية","التجديف"],"answer":0,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_36","question":"كم لاعباً من كل فريق يكون على أرض الملعب في مباراة كرة القدم داخل الصالات؟","options":["4","5","6","7"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_37","question":"ما اسم الضربة التي تسقط فيها كرة البولينغ جميع القوارير من المحاولة الأولى؟","options":["سبير","سترايك","بيردي","إيغل"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_38","question":"في كرة القاعدة، كم قاعدة يجب على اللاعب المرور بها لإكمال دورة كاملة؟","options":["3","4","5","6"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_39","question":"ما اسم الجهاز الذي يقيس الزمن بدقة في سباقات ألعاب القوى؟","options":["عداد الخطوات","ساعة التوقيت","مقياس الضغط","مقياس الرياح"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_40","question":"ما نوع أرضية بطولة رولان غاروس للتنس؟","options":["العشب","الترابية","الصلبة","الخشبية"],"answer":1,"difficulty":"متوسط","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_41","question":"في أي مدينة تأسست اللجنة الأولمبية الدولية عام 1894؟","options":["باريس","لندن","أثينا","لوزان"],"answer":0,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_42","question":"ما اسم القانون الذي ينظم حالات التسلل في كرة القدم؟","options":["القانون 8","القانون 10","القانون 11","القانون 12"],"answer":2,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_43","question":"ما الجهة الدولية التي تشرف على تنس الطاولة؟","options":["ITF","ITTF","BWF","FIE"],"answer":1,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_44","question":"كم يبلغ ارتفاع شبكة الكرة الطائرة للرجال وفق القياس القياسي؟","options":["2.24 متر","2.35 متر","2.43 متر","2.50 متر"],"answer":2,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_45","question":"ما اسم البطولة الدولية الأبرز لمنتخبات الكريكيت بنظام اليوم الواحد؟","options":["كأس العالم للكريكيت ODI","كأس ديفيز","كأس رايدر","كأس الاتحاد"],"answer":0,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_46","question":"أي سباق في ألعاب القوى يتضمن عبور حواجز وماء؟","options":["110 متر حواجز","3000 متر موانع","400 متر تتابع","800 متر"],"answer":1,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_47","question":"في التنس، ما الاسم الشائع للنقطة التي لا يستطيع المستقبل لمسها بعد إرسال قانوني؟","options":["لوب","آيس","فولي","دروب شوت"],"answer":1,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_48","question":"ما اسم الاتحاد الدولي لرياضة الريشة الطائرة؟","options":["BWF","FIVB","FIBA","UCI"],"answer":0,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_49","question":"في كرة السلة وفق فيبا، كم ثانية يسمح للفريق عادةً لإنهاء الهجمة؟","options":["14","20","24","30"],"answer":2,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_50","question":"ما اسم الحركة الفنية في السباحة التي يبدأ بها السباق من منصة الانطلاق؟","options":["الدوران","الانطلاق","التتابع","الطفو"],"answer":1,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_51","question":"أي اتحاد دولي يشرف على رياضة الدراجات؟","options":["UCI","FIA","FIE","IJF"],"answer":0,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_52","question":"ما اسم البطولة العالمية السنوية للأندية في كرة القدم الأوروبية؟","options":["الدوري الأوروبي","دوري أبطال أوروبا","كأس العالم","كأس القارات"],"answer":1,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_53","question":"في المبارزة، ما السلاح الذي يسمح باستهداف كامل الجسم وفق قواعده؟","options":["الشيش","السيف العربي","سيف المبارزة","كل الأسلحة"],"answer":2,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_54","question":"ما اسم الحركة التي ينفذها لاعب كرة السلة بإدخال الكرة بقوة مباشرة في السلة؟","options":["الدانك","اللوب","البلوك","الريباوند"],"answer":0,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_55","question":"أي رياضة تستخدم مصطلح «ليبيرو» للاعب متخصص في الاستقبال والدفاع؟","options":["كرة اليد","الكرة الطائرة","كرة السلة","الهوكي"],"answer":1,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_56","question":"ما اسم سباق الدراجات الذي يقام على مضمار بيضاوي داخل صالة؟","options":["سباق الطريق","سباق المضمار","الدراجات الجبلية","BMX فقط"],"answer":1,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_57","question":"كم عدد القوانين الرئيسية في قوانين كرة القدم الصادرة عن IFAB؟","options":["15","16","17","18"],"answer":2,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_58","question":"ما اسم البطولة الدولية لمنتخبات التنس للرجال المعروفة تاريخياً بكأس ديفيز؟","options":["كأس ديفيز","كأس لافر","كأس بيلي جين كينغ","كأس هوبمان"],"answer":0,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_59","question":"أي رياضة تتضمن منافسات «القفز الثلاثي»؟","options":["ألعاب القوى","الجمباز","التزلج","الفروسية"],"answer":0,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"},{"id":"extra_60","question":"ما اسم الاتحاد الدولي لرياضة الجودو؟","options":["IJF","IHF","FIE","ISSF"],"answer":0,"difficulty":"صعب","createdAt":"2026-12-08T00:00:00.000Z","source":"curated-sports-reference"}];
 const $=id=>document.getElementById(id);
 const sT=$('sT'),sTeams=$('sTeams'),sPlayers=$('sPlayers'),sMatches=$('sMatches');
 const currentInfo=$('currentInfo'),homeResults=$('homeResults'),homeTeams=$('homeTeams');
@@ -22606,6 +22630,12 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
 #challengeSection{max-width:1320px!important}.challenge-shell{display:grid;gap:16px}.challenge-hero{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:15px;padding:24px 28px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#101b42 0%,#174e91 55%,#087f75 100%);box-shadow:0 14px 32px #173b6930}.challenge-hero:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff20;border-radius:50%;left:-65px;top:-130px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}.challenge-hero-copy{position:relative;z-index:1}.challenge-kicker{font-size:12px;color:#ffe08a;font-weight:900}.challenge-hero h2{font-size:29px;margin:7px 0;color:#fff!important}.challenge-hero p{margin:0 0 13px;color:#e1efff;font-size:14px}.challenge-hero-stats{display:flex;flex-wrap:wrap;gap:8px}.challenge-hero-stats span{background:#ffffff18;border:1px solid #ffffff25;padding:6px 10px;border-radius:30px;font-size:11px}.challenge-trophy{font-size:76px;filter:drop-shadow(0 9px 8px #001a3855);z-index:1}.challenge-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(240px,.8fr);gap:15px;align-items:start}.challenge-main-card,.challenge-side-card,.challenge-admin{background:#fff;border:1px solid #dce6f0;border-radius:20px;padding:18px;box-shadow:0 9px 26px #17324d10}.challenge-welcome{text-align:center;max-width:500px;margin:auto;padding:18px 10px}.challenge-welcome-icon{font-size:55px;margin-bottom:4px}.challenge-welcome h3{font-size:23px;color:#123b68;margin:5px 0}.challenge-welcome p{color:#718096;font-size:13px;margin:0 0 17px}.challenge-welcome label{text-align:right;margin-top:11px}.challenge-welcome input,.challenge-welcome select{width:100%}.challenge-start-meta{display:flex;justify-content:space-between;gap:8px;color:#63778b;font-size:11px;margin:13px 0}.challenge-start-btn{width:100%;border:0;border-radius:13px;padding:14px;background:linear-gradient(100deg,#f0ad27,#ffd15c);color:#27344a;font-weight:1000;font-size:17px;box-shadow:0 7px 18px #d99a2638}.challenge-game-top{display:flex;justify-content:space-between;gap:8px;color:#34516e;font-weight:900;font-size:13px}.challenge-timer-row{display:flex;align-items:center;gap:12px;margin:15px 0}.challenge-timer-track{height:11px;flex:1;border-radius:20px;background:#e8edf4;overflow:hidden}.challenge-timer-track span{height:100%;display:block;width:100%;border-radius:20px;background:linear-gradient(90deg,#10a778,#f2bd3e);transition:width .25s linear}.challenge-timer-row strong{font-size:22px;color:#1769aa;min-width:28px;text-align:center}.challenge-question-box{background:linear-gradient(135deg,#f1f7ff,#f7f1ff);border:1px solid #d7e2f5;border-radius:16px;padding:20px 16px;text-align:center;margin:12px 0 15px}.challenge-question-label{font-size:11px;color:#6b55a5;font-weight:900}.challenge-question-box h3{font-size:20px;line-height:1.7;color:#182e52;margin:7px 0 0}.challenge-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.challenge-option{min-height:57px;border:1px solid #d5e1ed;border-radius:13px;background:#fff;color:#25425e;padding:11px;text-align:right;font-weight:800;font-size:14px;display:flex;align-items:center;gap:10px;transition:.15s}.challenge-option:hover:not(:disabled){border-color:#4386c8;background:#f2f8ff}.challenge-option:disabled{cursor:default;opacity:1}.challenge-option .opt-letter{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:#eaf2fb;color:#2364a0;flex:0 0 auto}.challenge-option.selected{background:#fff3cb;border-color:#edb32d;color:#684a00}.challenge-option.correct{background:#d9f8e8;border-color:#1da66b;color:#08643d}.challenge-option.wrong{background:#ffe0e2;border-color:#df4a56;color:#9b1d29}.challenge-feedback{min-height:27px;text-align:center;font-weight:900;margin-top:13px;color:#52677c}.challenge-result{text-align:center;padding:30px 12px}.challenge-result .result-icon{font-size:55px}.challenge-result h3{font-size:24px;color:#153f6d}.challenge-result .result-score{font-size:36px;font-weight:1000;color:#087f5b;margin:10px}.challenge-result p{color:#66798a}.challenge-result button{margin:5px}.challenge-side-card h3{color:#183e67;margin:0 0 4px}.challenge-side-card>p{font-size:12px;color:#81909e;margin:0 0 12px}.challenge-leader-row{display:flex;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid #edf1f5}.challenge-leader-rank{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#eef3fa;color:#315c86;font-weight:900}.challenge-leader-name{flex:1;min-width:0;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis}.challenge-leader-score{font-weight:1000;color:#087f5b;font-size:13px}.challenge-bank-summary{margin-top:15px;padding:13px;border-radius:14px;background:linear-gradient(135deg,#eff9ff,#f5f1ff);border:1px solid #dce6f7}.challenge-bank-summary>b{color:#294f7c}.challenge-bank-count{font-size:30px;font-weight:1000;color:#174e91;margin:5px 0}.challenge-bank-summary small{color:#718096}.challenge-target-counts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:11px;color:#52677c}.challenge-target-counts span{background:#fff;padding:5px 7px;border-radius:8px}.challenge-admin{border-top:4px solid #e8b33f}.challenge-admin-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.challenge-admin-heading span:first-child{font-size:18px;font-weight:1000;color:#173e68}.challenge-admin-heading small{display:block;color:#82909e;font-size:11px;margin-top:4px}.challenge-admin-lock{font-size:10px;color:#85620d;background:#fff5d6;border:1px solid #f1dfa5;padding:6px 9px;border-radius:20px}.challenge-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.challenge-admin-box{padding:14px;border:1px solid #e1e8ef;border-radius:14px;background:#fbfdff}.challenge-admin-box h3,.challenge-question-management h3{font-size:15px;color:#31577e;margin:0 0 12px}.challenge-answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.challenge-admin-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}.challenge-admin-box textarea{width:100%;resize:vertical}.challenge-check{display:flex;align-items:center;gap:8px;margin:10px 0}.challenge-check input{width:auto;min-height:0}.challenge-admin-hint{font-size:11px;line-height:1.7;color:#718096;background:#f1f6fb;border-radius:9px;padding:9px}.challenge-import-title{margin-top:18px!important}.challenge-question-management{margin-top:16px}.challenge-question-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #edf1f5;font-size:12px}.challenge-question-row span{flex:1}.challenge-question-row small{color:#748596;white-space:nowrap}.challenge-question-row button{border:0;background:#ffe8e9;color:#a62d37;border-radius:8px;padding:6px 9px;font-weight:800}.challenge-admin[hidden],.challenge-welcome[hidden],.challenge-game[hidden],.challenge-result[hidden]{display:none!important}
 @media(max-width:800px){.challenge-layout{grid-template-columns:1fr}.challenge-hero{padding:20px}.challenge-trophy{font-size:60px}.challenge-admin-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.challenge-hero h2{font-size:23px}.challenge-trophy{font-size:48px}.challenge-hero p{font-size:12px}.challenge-options{grid-template-columns:1fr}.challenge-question-box h3{font-size:17px}.challenge-main-card,.challenge-side-card,.challenge-admin{padding:13px}.challenge-answer-grid{grid-template-columns:1fr 1fr}.challenge-admin-heading{align-items:flex-start;flex-direction:column}}
+
+.challenge-ai-bank-box{margin:0 0 15px;padding:16px;border:1px solid #cde5f6;border-radius:17px;background:linear-gradient(145deg,#f1fbff,#f8f5ff 58%,#fffaf0);box-shadow:0 8px 22px rgba(38,91,140,.07)}
+.challenge-ai-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.challenge-ai-title-row h3{margin:0 0 5px;color:#174c78;font-size:17px}.challenge-ai-title-row p{margin:0;color:#63768a;font-size:12px;line-height:1.7}.challenge-ai-target{background:#fff0bd;color:#805d0b;border:1px solid #f0d779;border-radius:20px;padding:6px 11px;font-size:11px;font-weight:900;white-space:nowrap}
+.challenge-ai-progress-wrap{margin:14px 0 10px}.challenge-ai-progress-label{display:flex;justify-content:space-between;gap:8px;color:#244b6b;font-size:12px;margin-bottom:7px}.challenge-ai-progress{height:12px;background:#e4edf5;border-radius:20px;overflow:hidden}.challenge-ai-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#17b890,#3d8ee8,#8b63e6);border-radius:20px;transition:width .25s}
+.challenge-ai-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.challenge-ai-levels>div{padding:10px;background:#fff;border:1px solid #e0eaf2;border-radius:12px;display:grid;gap:4px}.challenge-ai-levels span{font-size:11px;color:#63768a;font-weight:800}.challenge-ai-levels strong{font-size:14px;color:#174c78}.challenge-ai-levels small{font-size:10px;color:#78899a}.challenge-ai-controls{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:9px;margin:12px 0}.challenge-ai-controls label,.challenge-ai-label{display:block;font-size:11px;font-weight:900;color:#385b79;margin:0 0 6px}.challenge-ai-controls select,.challenge-ai-bank-box textarea{width:100%;border:1px solid #d5e2ee;border-radius:10px;padding:10px;background:#fff;color:#263b50;min-height:40px;font:inherit;font-size:12px}.challenge-ai-primary{border:0;border-radius:10px;padding:11px 14px;background:linear-gradient(110deg,#087eaa,#6555c9);color:#fff;font-weight:900;cursor:pointer;min-height:40px}.challenge-ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.challenge-ai-actions button,.challenge-ai-actions a{border:1px solid #cbddec;background:#fff;color:#245476;border-radius:9px;padding:8px 11px;text-decoration:none;font-size:11px;font-weight:900;cursor:pointer}.challenge-ai-actions button:disabled{opacity:.45;cursor:not-allowed}.challenge-ai-hint{background:#eaf6ff;border-right:3px solid #3197d0;color:#4b6a82;padding:9px 11px;border-radius:9px;font-size:11px;line-height:1.8;margin:9px 0}.challenge-ai-sources{font-size:10px;color:#73869a;line-height:1.8;margin:8px 0 12px}.challenge-ai-sources a{color:#176a9b;font-weight:800}.challenge-ai-preview{margin-top:10px;padding:10px;border-radius:10px;background:#fff;border:1px solid #dce7f0;color:#5c7185;font-size:11px;line-height:1.8;white-space:pre-wrap}.challenge-ai-preview strong{color:#175b84}.challenge-ai-bank-box button:focus,.challenge-ai-bank-box a:focus,.challenge-ai-bank-box select:focus,.challenge-ai-bank-box textarea:focus{outline:2px solid #8bc9ee;outline-offset:1px}
+@media(max-width:600px){.challenge-ai-levels{grid-template-columns:1fr}.challenge-ai-controls{grid-template-columns:1fr 1fr}.challenge-ai-primary{grid-column:1/-1}.challenge-ai-bank-box{padding:12px}.challenge-ai-title-row h3{font-size:15px}}
 </style>
 
 <script id="sports-challenge-module">
@@ -22615,84 +22645,41 @@ const SEED=[{"id": "seed_1", "question": "كم مرة فاز منتخب البر
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=v=>Array.isArray(v)?v:[];
-const CHALLENGE_STORAGE_KEY='manar_sports_v2';
-const CHALLENGE_NAME_KEY='manar_sports_challenge_last_name_v1';
-const CHALLENGE_PLAYERS_KEY='manar_sports_challenge_players_v1';
 let round=[],roundIndex=0,score=0,correctCount=0,player='',timer=null,seconds=15,locked=false;
 let selectedAnswer=null,hiddenAnswerIndexes=new Set(),usedLifelines={switch:false,fifty:false,consultant:false};
-function dbRef(){
- try{if(window.db&&typeof window.db==='object')return window.db}catch(e){}
- try{if(typeof db!=='undefined'&&db&&typeof db==='object')return db}catch(e){}
- return null;
-}
-function syncChallengeDb(d){
- if(!d||typeof d!=='object')return;
- try{window.db=d}catch(e){}
- try{if(typeof db!=='undefined'&&db!==d)db=d}catch(e){}
-}
-function readSavedChallengeData(){
- try{const raw=localStorage.getItem(CHALLENGE_STORAGE_KEY);const saved=raw?JSON.parse(raw):null;return saved&&typeof saved==='object'?saved:null}catch(e){return null}
-}
-function normalizeDifficulty(value){
- const v=String(value??'').trim().toLowerCase();
- if(['سهل','easy','beginner','سهلة','مبتدئ','مبتدئة'].includes(v))return 'سهل';
- if(['متوسط','medium','intermediate','متوسطة'].includes(v))return 'متوسط';
- if(['صعب','hard','advanced','صعبة'].includes(v))return 'صعب';
- return 'سهل';
-}
-function normalizeQuestion(q,index=0){
- if(!q||typeof q!=='object')return null;
- const question=String(q.question??q.text??q.title??q.prompt??'').trim();
- const rawOptions=Array.isArray(q.options)?q.options:(Array.isArray(q.choices)?q.choices:(Array.isArray(q.answers)?q.answers:[]));
- const options=rawOptions.map(o=>String(o&&typeof o==='object'?(o.text??o.label??o.value??''):o).trim());
- if(!question||options.length!==4||options.some(x=>!x))return null;
- const rawAnswer=q.answer??q.correctIndex??q.correctAnswerIndex??q.correctOptionIndex??q.correctAnswer??q.correctOption??q.correct;
- let answer=(rawAnswer===null||rawAnswer===undefined||String(rawAnswer).trim()==='')?NaN:Number(rawAnswer);
- if(!Number.isInteger(answer)||answer<0||answer>3){
-  const a=String(rawAnswer??'').trim();
-  const letters={'أ':0,'ا':0,'A':0,'a':0,'ب':1,'B':1,'b':1,'ج':2,'C':2,'c':2,'د':3,'D':3,'d':3};
-  if(Object.prototype.hasOwnProperty.call(letters,a))answer=letters[a];
-  else answer=options.findIndex(x=>x===a);
- }
- if(!Number.isInteger(answer)||answer<0||answer>3)return null;
- return {...q,id:String(q.id??('legacy_challenge_'+index)),question,options,answer,difficulty:normalizeDifficulty(q.difficulty??q.level??q.category)};
-}
-function normalizedQuestionList(list){return arr(list).map((q,i)=>normalizeQuestion(q,i)).filter(Boolean)}
+const AI_BANK_TARGETS={'سهل':2000,'متوسط':2000,'صعب':1000};
+let pendingAIQuestions=[];
+let dbRef=()=>window.db&&typeof window.db==='object'?window.db:null;
 function canManage(){try{return (typeof currentRole!=='undefined'&&currentRole==='admin')||(typeof window.hasPermission==='function'&&(window.hasPermission('media')||window.hasPermission('settings')))}catch(e){return false}}
 function ensureData(){
- const d=dbRef();if(!d||typeof d!=='object')return false;
- syncChallengeDb(d);
- const saved=readSavedChallengeData();
- const before=JSON.stringify({q:d.challengeQuestions,s:d.challengeScores,c:d.challengeSettings});
- let bank=arr(d.challengeQuestions).slice();
- // استعادة حقول التحدي المحفوظة قبل إعادة بناء قاعدة المنصة الرئيسية.
- // منشئ قاعدة الإصدار السابق لم يكن يحتفظ بحقول challenge داخل الكائن المعاد تحميله.
- if(saved&&Array.isArray(saved.challengeQuestions)){
-  const seen=new Set(bank.map(q=>String(q?.id??q?.question??'')));
-  saved.challengeQuestions.forEach(q=>{const key=String(q?.id??q?.question??'');if(key&&!seen.has(key)){bank.push(q);seen.add(key)}});
- }
- let valid=normalizedQuestionList(bank);
- // ضمان وجود أسئلة صالحة في كل مستوى، حتى لا يعلق البدء عند اختيار مستوى فارغ.
- for(const level of ['سهل','متوسط','صعب']){
-  if(!valid.some(q=>q.difficulty===level)){
-   bank.push(...SEED.filter(q=>q.difficulty===level).map(q=>({...q})));
-   valid=normalizedQuestionList(bank);
-  }
- }
- if(!valid.length){bank=SEED.map(q=>({...q}));valid=normalizedQuestionList(bank)}
- d.challengeQuestions=valid;
- if(!Array.isArray(d.challengeScores)||!d.challengeScores.length)d.challengeScores=saved&&Array.isArray(saved.challengeScores)?saved.challengeScores:[];
- if(!d.challengeSettings||typeof d.challengeSettings!=='object')d.challengeSettings=saved?.challengeSettings&&typeof saved.challengeSettings==='object'?saved.challengeSettings:{musicEnabled:true,musicVolume:45};
- syncChallengeDb(d);
- const after=JSON.stringify({q:d.challengeQuestions,s:d.challengeScores,c:d.challengeSettings});
- if(before!==after){
-  try{if(typeof window.save==='function')window.save();else localStorage.setItem(CHALLENGE_STORAGE_KEY,JSON.stringify(d))}
-  catch(e){console.warn('Challenge bank persistence skipped:',e)}
- }
+ const d=dbRef();if(!d)return false;
+ if(!Array.isArray(d.challengeQuestions))d.challengeQuestions=[];
+ if(!d.challengeQuestions.length)d.challengeQuestions=SEED.map(x=>({...x}));
+ // أضف بنكاً موسعاً مرة واحدة، مع منع إدخال السؤال نفسه بصيغته النصية ذاتها.
+ const normQuestion=v=>String(v||'').toLocaleLowerCase('ar').replace(/[؟?!.,،؛:()\[\]{}\-ـ\s]/g,'');
+ const known=new Set(d.challengeQuestions.map(q=>normQuestion(q?.question)).filter(Boolean));
+ let added=0;
+ for(const q of EXTRA){const key=normQuestion(q.question);if(key&&!known.has(key)){d.challengeQuestions.push({...q});known.add(key);added++;}}
+ if(!Array.isArray(d.challengeUsedQuestionIds))d.challengeUsedQuestionIds=[];
+ if(!Array.isArray(d.challengeScores))d.challengeScores=[];
+ if(!d.challengeSettings||typeof d.challengeSettings!=='object')d.challengeSettings={musicEnabled:true,musicVolume:45};
+ if(added||!Array.isArray(d.challengeUsedQuestionIds)){if(typeof window.save==='function')window.save();}
  return true;
 }
-function questions(){return normalizedQuestionList(dbRef()?.challengeQuestions)}
+function questions(){return arr(dbRef()?.challengeQuestions).filter(q=>q&&String(q.question||'').trim()&&arr(q.options).length===4&&Number.isInteger(Number(q.answer))&&Number(q.answer)>=0&&Number(q.answer)<=3)}
 function setting(){return dbRef()?.challengeSettings||{musicEnabled:true,musicVolume:45}}
+function updateAIBankProgress(){
+ const qs=questions(),counts={'سهل':0,'متوسط':0,'صعب':0};
+ qs.forEach(q=>{if(Object.prototype.hasOwnProperty.call(counts,q.difficulty))counts[q.difficulty]++;});
+ const total=qs.length;
+ const capped=Object.keys(AI_BANK_TARGETS).reduce((n,k)=>n+Math.min(counts[k],AI_BANK_TARGETS[k]),0);
+ const percent=Math.min(100,Math.round(capped/5000*1000)/10);
+ if($('challengeAITotalCount'))$('challengeAITotalCount').textContent=total.toLocaleString('en-US');
+ if($('challengeAIProgressPercent'))$('challengeAIProgressPercent').textContent=percent+'%';
+ if($('challengeAIProgressBar'))$('challengeAIProgressBar').style.width=percent+'%';
+ const ids={'سهل':['challengeAIEasyCount','challengeAIEasyRemain'],'متوسط':['challengeAIMediumCount','challengeAIMediumRemain'],'صعب':['challengeAIHardCount','challengeAIHardRemain']};
+ Object.keys(ids).forEach(k=>{const [a,b]=ids[k];if($(a))$(a).textContent=counts[k].toLocaleString('en-US');if($(b))$(b).textContent=Math.max(0,AI_BANK_TARGETS[k]-counts[k]).toLocaleString('en-US');});
+}
 function updateStats(){
  const qs=questions();$('challengeBankCount').textContent=qs.length;
  $('challengeAvailableCount').textContent=qs.length+' سؤال متاح';
@@ -22701,34 +22688,10 @@ function updateStats(){
  $('challengeHardCount').textContent=qs.filter(q=>q.difficulty==='صعب').length;
  $('challengeMusicEnabled').checked=setting().musicEnabled!==false;
  $('challengeMusicVolume').value=Number(setting().musicVolume??45);
- renderLeaderboard();renderQuestionAdmin();
-}
-function readLocalChallengePlayers(){
- try{const x=JSON.parse(localStorage.getItem(CHALLENGE_PLAYERS_KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}
-}
-function saveChallengePlayerName(name){
- try{const clean=String(name||'').trim().slice(0,24);if(clean)localStorage.setItem(CHALLENGE_NAME_KEY,clean)}catch(e){console.warn('Challenge player name storage unavailable:',e)}
-}
-function saveChallengeRecord(record){
- const d=dbRef();
- try{
-  const local=readLocalChallengePlayers();
-  if(!local.some(x=>x.id===record.id))local.push(record);
-  localStorage.setItem(CHALLENGE_PLAYERS_KEY,JSON.stringify(local.slice(-500)));
- }catch(e){console.warn('Challenge local results storage unavailable:',e)}
- if(d&&typeof d==='object'){
-  if(!Array.isArray(d.challengeScores))d.challengeScores=[];
-  if(!d.challengeScores.some(x=>x.id===record.id))d.challengeScores.push(record);
-  d.challengeScores=d.challengeScores.slice(-500);
-  try{if(typeof window.save==='function')window.save();}catch(e){console.warn('Challenge platform save skipped:',e)}
- }
- renderLeaderboard();
+ renderLeaderboard();renderQuestionAdmin();updateAIBankProgress();
 }
 function renderLeaderboard(){
- const box=$('challengeLeaderboard');if(!box)return;
- const merged=[...arr(dbRef()?.challengeScores),...readLocalChallengePlayers()];
- const unique=new Map();merged.forEach(x=>{const id=String(x?.id||`${x?.name||''}_${x?.playedAt||''}`);if(!unique.has(id))unique.set(id,x)});
- const scores=[...unique.values()].sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)||(Number(b.correct)||0)-(Number(a.correct)||0)).slice(0,10);
+ const box=$('challengeLeaderboard'),scores=arr(dbRef()?.challengeScores).slice().sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)||(Number(b.correct)||0)-(Number(a.correct)||0)).slice(0,10);
  box.innerHTML=scores.length?scores.map((x,i)=>`<div class="challenge-leader-row"><span class="challenge-leader-rank">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</span><span class="challenge-leader-name">${esc(x.name||'متسابق')}</span><span class="challenge-leader-score">${Number(x.score)||0} نقطة</span></div>`).join(''):'<div class="empty">لا توجد نتائج حتى الآن</div>';
 }
 function renderQuestionAdmin(){
@@ -22738,25 +22701,17 @@ function renderQuestionAdmin(){
  const qs=questions();
  box.innerHTML=qs.length?qs.slice(0,80).map((q,i)=>`<div class="challenge-question-row"><span>${i+1}. ${esc(q.question)}</span><small>${esc(q.difficulty||'سهل')}</small>${String(q.id||'').startsWith('seed_')?'<small>أساسي</small>':`<button type="button" data-challenge-delete="${esc(q.id)}">حذف</button>`}</div>`).join('')+(qs.length>80?`<small>يُعرض أول 80 سؤالاً من أصل ${qs.length} سؤال.</small>`:''):'<div class="empty">لا توجد أسئلة محفوظة.</div>';
 }
-function stopChallengeResultAudio(){
- ['challengeCorrectAudio','challengeWrongAudio'].forEach(id=>{const a=$(id);if(a){try{a.pause();a.currentTime=0}catch(e){}}});
-}
 function stopMusic(){
  const v=$('challengeMusic');
  if(v){v.pause();try{v.currentTime=0}catch(e){}}
 }
 function playMusic(){
- // أوقف أي نغمة نتيجة سابقة تماماً قبل بدء موسيقى السؤال الجديد.
- stopChallengeResultAudio();
  const v=$('challengeMusic');
  if(!v||setting().musicEnabled===false)return;
  v.volume=Math.max(0,Math.min(1,Number(setting().musicVolume??45)/100));
  try{v.currentTime=0}catch(e){}
  const p=v.play();if(p&&p.catch)p.catch(()=>{});
 }
-// ملفات الصوت أصبحت عناصر audio مستقلة؛ لا حاجة إلى AudioContext،
-// وهذه الدالة تحافظ على استدعاء فتح الصوت أثناء نقرة المستخدم دون تعطيل بدء الجولة.
-function unlockChallengeAudio(){return true;}
 function playChallengeAudio(id){
  const a=$(id);if(!a)return;
  try{a.pause();a.currentTime=0;a.volume=1}catch(e){}
@@ -22841,9 +22796,12 @@ function openConsultantChat(){
 function begin(){
  if(!ensureData())return alert('قاعدة بيانات المنصة غير جاهزة حالياً.');
  const name=String($('challengePlayerName').value||'').trim().slice(0,24);if(!name)return alert('اكتب اسم المتسابق أولاً.');
- saveChallengePlayerName(name);
- const level=$('challengeDifficulty').value;let pool=questions().filter(q=>level==='all'||q.difficulty===level);
- if(!pool.length)return alert('لا توجد أسئلة في المستوى المختار حالياً.');
+ const level=$('challengeDifficulty').value;const all=questions().filter(q=>level==='all'||q.difficulty===level);
+ if(!all.length)return alert('لا توجد أسئلة في المستوى المختار حالياً.');
+ const used=new Set(arr(dbRef().challengeUsedQuestionIds).map(String));
+ let pool=all.filter(q=>!used.has(String(q.id)));
+ // لا نعيد أي سؤال قبل استنفاد أسئلة المستوى المحدد؛ بعدها تبدأ دورة جديدة لذلك المستوى فقط.
+ if(!pool.length){const ids=new Set(all.map(q=>String(q.id)));dbRef().challengeUsedQuestionIds=arr(dbRef().challengeUsedQuestionIds).filter(id=>!ids.has(String(id)));pool=all.slice();if(typeof window.save==='function')window.save();}
  player=name;score=0;correctCount=0;round=pool.sort(()=>Math.random()-.5);roundIndex=0;unlockChallengeAudio();
  selectedAnswer=null;hiddenAnswerIndexes=new Set();usedLifelines={switch:false,fifty:false,consultant:false};
  $('challengeWelcome').hidden=true;$('challengeResult').hidden=true;$('challengeGame').hidden=false;
@@ -22854,6 +22812,7 @@ function showQuestion(){
  if(roundIndex>=round.length)return finishRound();
  locked=false;selectedAnswer=null;hiddenAnswerIndexes=new Set();
  const q=round[roundIndex];
+ const usedIds=arr(dbRef()?.challengeUsedQuestionIds);if(!usedIds.some(id=>String(id)===String(q.id))){usedIds.push(String(q.id));dbRef().challengeUsedQuestionIds=usedIds;if(typeof window.save==='function')window.save();}
  $('challengeQuestionNumber').textContent=`السؤال ${roundIndex+1} من ${round.length}`;
  $('challengeScore').textContent='النقاط: '+score;
  $('challengeQuestionText').textContent=q.question;
@@ -22882,24 +22841,13 @@ function finishAnswer(choice,timedOut){
  $('challengeSelectionHint').textContent='تم إظهار الإجابة الصحيحة باللون الأخضر.';
  $('challengeScore').textContent='النقاط: '+score;
  $('challengeConsultantPanel').hidden=true;updateLifelineButtons();
- // في الإجابة الخاطئة تنتهي محاولة المتسابق وتعود الواجهة إلى شاشة البداية.
- // نحتفظ بالاسم والنتيجة محلياً ونحاول حفظها أيضاً في قاعدة المنصة.
- if(choice!==correct && choice!==-1){
-  const record={id:'challenge_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:player,score,correct:correctCount,total:round.length,playedAt:new Date().toISOString(),reason:'wrong_answer'};
-  saveChallengeRecord(record);
-  setTimeout(()=>{
-   stopChallengeResultAudio();stopMusic();stopTimer();
-   $('challengeGame').hidden=true;$('challengeResult').hidden=true;$('challengeWelcome').hidden=false;
-   $('challengePlayerName').value=player;saveChallengePlayerName(player);refresh();
-  },2300);
-  return;
- }
- setTimeout(()=>{roundIndex++;if(roundIndex<round.length){stopChallengeResultAudio();playMusic();showQuestion()}else finishRound()},2300);
+ setTimeout(()=>{roundIndex++;if(roundIndex<round.length){playMusic();showQuestion()}else finishRound()},2300);
 }
 function finishRound(){
  stopTimer();stopMusic();$('challengeGame').hidden=true;$('challengeResult').hidden=false;
- const record={id:'challenge_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:player,score,correct:correctCount,total:round.length,playedAt:new Date().toISOString(),reason:'completed'};
- saveChallengeRecord(record);
+ const d=dbRef();const record={id:'challenge_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:player,score,correct:correctCount,total:round.length,playedAt:new Date().toISOString()};
+ d.challengeScores.push(record);d.challengeScores=d.challengeScores.slice(-500);
+ if(typeof window.save==='function')window.save();
  $('challengeResult').innerHTML=`<div class="result-icon">🏆</div><h3>أحسنت يا ${esc(player)}!</h3><div class="result-score">${score} نقطة</div><p>الإجابات الصحيحة: ${correctCount} من ${round.length}</p><button class="btn" id="challengePlayAgain">🔄 جولة جديدة</button><button class="btn secondary" id="challengeBackHome">العودة إلى البداية</button>`;
  updateStats();
 }
@@ -22908,7 +22856,7 @@ function addQuestion(){
  const q=String($('challengeNewQuestion').value||'').trim(),opts=[0,1,2,3].map(i=>String($('challengeOpt'+i).value||'').trim()),answer=Number($('challengeCorrect').value),difficulty=$('challengeNewDifficulty').value;
  if(!q||opts.some(x=>!x))return alert('أكمل نص السؤال والخيارات الأربعة.');
  if(new Set(opts).size!==4)return alert('يجب أن تكون الخيارات الأربعة مختلفة.');
- const d=dbRef();d.challengeQuestions.push({id:'cq_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),question:q,options:opts,answer,difficulty,createdAt:new Date().toISOString()});
+ const d=dbRef();const norm=v=>String(v||'').toLocaleLowerCase('ar').replace(/[؟?!.,،؛:()\[\]{}\-ـ\s]/g,'');if(arr(d.challengeQuestions).some(x=>norm(x.question)===norm(q)))return alert('هذا السؤال موجود مسبقاً في البنك.');d.challengeQuestions.push({id:'cq_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),question:q,options:opts,answer,difficulty,createdAt:new Date().toISOString()});
  const ok=typeof window.save==='function'?window.save():false;
  if(ok===false)return;
  $('challengeNewQuestion').value='';[0,1,2,3].forEach(i=>$('challengeOpt'+i).value='');
@@ -22923,9 +22871,81 @@ function importQuestions(){
   if(!q||!String(q.question||'').trim()||!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>!String(x).trim())||![0,1,2,3].includes(Number(q.answer)))return alert('السؤال رقم '+(i+1)+' غير مكتمل. يجب أن يحتوي على أربعة خيارات وإجابة صحيحة من 0 إلى 3.');
   cleaned.push({id:'import_'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,5),question:String(q.question).trim(),options:q.options.map(x=>String(x).trim()),answer:Number(q.answer),difficulty:['سهل','متوسط','صعب'].includes(q.difficulty)?q.difficulty:'سهل',createdAt:new Date().toISOString()});
  }
- const d=dbRef();d.challengeQuestions.push(...cleaned);
+ const d=dbRef();const norm=v=>String(v||'').toLocaleLowerCase('ar').replace(/[؟?!.,،؛:()\[\]{}\-ـ\s]/g,'');const known=new Set(arr(d.challengeQuestions).map(x=>norm(x.question)));const unique=cleaned.filter(x=>{const k=norm(x.question);if(!k||known.has(k))return false;known.add(k);return true;});if(!unique.length)return alert('كل الأسئلة المستوردة موجودة مسبقاً في البنك.');d.challengeQuestions.push(...unique);
  const ok=typeof window.save==='function'?window.save():false;if(ok===false)return;
- $('challengeBulkJson').value='';updateStats();alert('تم استيراد '+cleaned.length+' سؤالاً بنجاح.');
+ $('challengeBulkJson').value='';updateStats();alert('تم استيراد '+unique.length+' سؤالاً جديداً، وتجاوز المكرر.');
+}
+function normalizeAIQuestion(value){
+ return String(value||'').toLocaleLowerCase('ar').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[؟?!.,،؛:()\[\]{}\-ـ\s]/g,'').trim();
+}
+function getAIBankCounts(){
+ const counts={'سهل':0,'متوسط':0,'صعب':0};
+ questions().forEach(q=>{if(Object.prototype.hasOwnProperty.call(counts,q.difficulty))counts[q.difficulty]++;});
+ return counts;
+}
+function buildAIQuestionPrompt(){
+ if(!canManage())return alert('هذه الخاصية متاحة للمدير والمخولين فقط.');
+ const choice=$('challengeAIDifficulty').value,batch=Number($('challengeAIBatchSize').value)||20,counts=getAIBankCounts();
+ const remaining={};Object.keys(AI_BANK_TARGETS).forEach(k=>remaining[k]=Math.max(0,AI_BANK_TARGETS[k]-counts[k]));
+ const distribution={'سهل':0,'متوسط':0,'صعب':0};
+ if(choice==='auto'){
+  const keys=Object.keys(remaining),sumRemaining=keys.reduce((n,k)=>n+remaining[k],0),planned=Math.min(batch,sumRemaining);
+  if(sumRemaining>0&&planned>0){
+   const shares={};let allocated=0;
+   keys.forEach(k=>{const exact=planned*remaining[k]/sumRemaining;distribution[k]=Math.min(remaining[k],Math.floor(exact));shares[k]=exact-Math.floor(exact);allocated+=distribution[k];});
+   const order=keys.slice().sort((a,b)=>shares[b]-shares[a]||remaining[b]-remaining[a]);
+   let left=planned-allocated;while(left>0){let progressed=false;for(const k of order){if(distribution[k]<remaining[k]){distribution[k]++;left--;progressed=true;if(!left)break;}}if(!progressed)break;}
+  }
+ }else distribution[choice]=Math.min(batch,remaining[choice]||0);
+ const total=Object.values(distribution).reduce((a,b)=>a+b,0);
+ if(!total)return alert('اكتمل العدد المستهدف لهذا المستوى. اختر مستوى آخر أو التوزيع التلقائي.');
+ const levels=Object.keys(distribution).filter(k=>distribution[k]>0).map(k=>`${k}: ${distribution[k]} سؤال`).join('، ');
+ const sample=questions().slice(-45).map(q=>q.question).filter(Boolean);
+ const prompt=`أنت محرر أسئلة محترف لمسابقة رياضية عربية. أنشئ بالضبط ${total} سؤالاً جديداً باللغة العربية، موزعة كالآتي: ${levels}.\n\nالشروط الإلزامية:\n1) جميع الأسئلة رياضية حصراً ومتنوعة بين كرة القدم، كرة السلة، الكرة الطائرة، كرة اليد، التنس، ألعاب القوى، السباحة، الجمباز، الملاكمة، المصارعة، الدراجات، الريشة الطائرة، تنس الطاولة، الكريكيت، الرياضات الأولمبية والتاريخ الرياضي.\n2) أربعة خيارات فقط لكل سؤال، وكل خيار مختلف بوضوح عن الآخر. يجب أن تكون إجابة واحدة صحيحة فقط.\n3) answer رقم صحيح من 0 إلى 3 ويحدد موضع الإجابة الصحيحة داخل options. لا تكتب حرفاً أو نصاً مكان الرقم.\n4) difficulty يجب أن تكون إحدى القيم العربية التالية حرفياً: سهل أو متوسط أو صعب، والتزم بالتوزيع المحدد أعلاه.\n5) اكتب أسئلة واضحة ومباشرة، بلا تكرار ولا إعادة صياغة للسؤال نفسه، وتجنب الغموض والخلافات الرياضية. نوّع المعلومات ولا تجعل معظم الأسئلة عن كرة القدم.\n6) اعتمد على معلومات رياضية موثوقة، وخاصة القواعد المنشورة من الجهات الرسمية: IFAB لكرة القدم (https://theifab.com/laws/latest/)، وFIBA لكرة السلة (https://about.fiba.basketball/en/services/resource-hub/downloads)، وWorld Athletics لألعاب القوى (https://worldathletics.org/about-iaaf/documents/technical-information). تجنب الأرقام القياسية والبطولات الحالية أو المعلومات المتغيرة ما لم تكن متحققاً منها ومؤرخة.\n7) أخرج JSON صالحاً فقط دون Markdown أو مقدمة أو تعليق، على شكل مصفوفة من الكائنات، وكل كائن بهذه البنية: {"question":"نص السؤال؟","options":["الخيار الأول","الخيار الثاني","الخيار الثالث","الخيار الرابع"],"answer":0,"difficulty":"سهل","reference":"اسم المرجع أو رابطه"}.\n8) لا تخمّن الإجابات. عند الشك استبدل السؤال بسؤال رياضي آخر موثوق.\n\nنماذج أسئلة موجودة حالياً في البنك؛ تجنب تكرارها أو طرح سؤال شديد الشبه بها:\n${sample.join('\n')}`;
+ $('challengeAIPrompt').value=prompt;
+ $('challengeAIPrompt').dataset.requested=String(total);
+ const info=$('challengeAIPreviewSummary');if(info)info.textContent=`تم إعداد طلب لتوليد ${total} سؤالاً (${levels}). انسخ الطلب إلى أداة الذكاء الاصطناعي، ثم الصق JSON الناتج في مربع الاستيراد.`;
+}
+async function copyAIQuestionPrompt(){
+ if(!canManage())return;
+ const field=$('challengeAIPrompt');if(!field||!field.value)return alert('اضغط «تجهيز طلب التوليد» أولاً.');
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(field.value)}else{field.focus();field.select();document.execCommand('copy')}const b=$('challengeAICopyPrompt');if(b){b.textContent='✓ تم نسخ الطلب';setTimeout(()=>{if($('challengeAICopyPrompt'))$('challengeAICopyPrompt').textContent='📋 نسخ الطلب'},1600)}}catch(e){field.focus();field.select();alert('حدد النص وانسخه يدوياً.');}
+}
+function previewAIQuestions(){
+ if(!canManage())return;
+ const box=$('challengeAIPreviewSummary'),approve=$('challengeAIApproveBtn');pendingAIQuestions=[];approve.disabled=true;
+ let parsed;try{const raw=String($('challengeAIBulkJson').value||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');parsed=JSON.parse(raw)}catch(e){box.textContent='تعذر قراءة JSON. تأكد من نسخ المصفوفة كاملة دون مقدمة أو علامات Markdown.';return;}
+ const list=Array.isArray(parsed)?parsed:(parsed&&Array.isArray(parsed.questions)?parsed.questions:null);
+ if(!list||!list.length){box.textContent='لم يتم العثور على مصفوفة أسئلة. يجب أن تكون البيانات مصفوفة أو كائناً يحتوي على questions.';return;}
+ const known=new Set(questions().map(q=>normalizeAIQuestion(q.question)).filter(Boolean));
+ let duplicates=0,invalid=0;const accepted=[];const errors=[];const currentCounts=getAIBankCounts();const acceptedCounts={'سهل':0,'متوسط':0,'صعب':0};
+ list.forEach((q,i)=>{
+  const question=String(q?.question||'').trim(),opts=Array.isArray(q?.options)?q.options.map(x=>String(x??'').trim()):[],answer=Number(q?.answer),difficulty=String(q?.difficulty||'').trim();
+  let reason='';
+  if(!question)reason='نص السؤال فارغ';
+  else if(opts.length!==4||opts.some(x=>!x))reason='يجب إدخال أربعة خيارات مكتملة';
+  else if(new Set(opts.map(normalizeAIQuestion)).size!==4)reason='الخيارات متكررة';
+  else if(q?.answer===undefined||q?.answer===null||String(q.answer).trim()===''||!Number.isInteger(answer)||answer<0||answer>3)reason='رقم الإجابة يجب أن يكون من 0 إلى 3';
+  else if(!Object.prototype.hasOwnProperty.call(AI_BANK_TARGETS,difficulty))reason='المستوى غير صحيح';
+  else if(currentCounts[difficulty]+acceptedCounts[difficulty]>=AI_BANK_TARGETS[difficulty])reason='تم بلوغ العدد المستهدف لهذا المستوى';
+  if(reason){invalid++;if(errors.length<5)errors.push(`السؤال ${i+1}: ${reason}`);return;}
+  const key=normalizeAIQuestion(question);if(!key||known.has(key)){duplicates++;return;}known.add(key);
+  accepted.push({question,options:opts,answer,difficulty,reference:String(q.reference||q.source||'').trim()});acceptedCounts[difficulty]++;
+ });
+ pendingAIQuestions=accepted;
+ box.innerHTML=`<strong>نتيجة الفحص:</strong> ${list.length} سؤال مستلم · <b>${accepted.length}</b> صالح وجديد · ${duplicates} مكرر تم استبعاده · ${invalid} غير صالح.<br>${errors.length?errors.map(esc).join('<br>')+'<br>':''}${accepted.length?'معاينة أول ثلاثة أسئلة:<br>'+accepted.slice(0,3).map((q,i)=>`${i+1}) ${esc(q.question)} <small>(${esc(q.difficulty)})</small>`).join('<br>'):'لا توجد أسئلة جديدة صالحة للإضافة.'}`;
+ approve.disabled=!accepted.length;
+}
+function approveAIQuestions(){
+ if(!canManage()||!pendingAIQuestions.length)return;
+ if(!confirm(`سيتم إضافة ${pendingAIQuestions.length} سؤالاً جديداً إلى بنك التحدي الرياضي. هل تريد المتابعة؟`))return;
+ const d=dbRef();if(!d)return alert('قاعدة البيانات غير جاهزة.');
+ const now=new Date().toISOString();const items=pendingAIQuestions.map((q,i)=>({id:'ai_'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,7),question:q.question,options:q.options,answer:q.answer,difficulty:q.difficulty,createdAt:now,source:'ai-generated',aiGeneratedAt:now,reference:q.reference}));
+ const start=d.challengeQuestions.length;d.challengeQuestions.push(...items);
+ const ok=typeof window.save==='function'?window.save():false;
+ if(ok===false){d.challengeQuestions.splice(start,items.length);return alert('تعذر حفظ الأسئلة في قاعدة البيانات. لم يتم اعتماد الدفعة.');}
+ pendingAIQuestions=[];$('challengeAIBulkJson').value='';$('challengeAIApproveBtn').disabled=true;$('challengeAIPreviewSummary').textContent=`تم حفظ ${items.length} سؤالاً جديداً بنجاح. سيتم تحديث عداد البنك ونسب الوصول إلى 5,000 سؤال.`;
+ updateStats();
 }
 function deleteQuestion(id){
  if(!canManage())return;const d=dbRef(),q=arr(d.challengeQuestions).find(x=>String(x.id)===String(id));if(!q)return;
@@ -22938,19 +22958,15 @@ function saveMusicSettings(){
 }
 function refresh(){if(!ensureData())return;updateStats()}
 function openChallenge(){refresh()}
-function initializeSportsChallenge(){
- if(window.__sportsChallengeInitialized)return;
- window.__sportsChallengeInitialized=true;
- try{ensureData();refresh()}catch(e){console.error('Sports challenge initialization failed:',e)}
- const playerNameInput=$('challengePlayerName');
- if(playerNameInput){
-  try{playerNameInput.value=localStorage.getItem(CHALLENGE_NAME_KEY)||''}catch(e){}
-  playerNameInput.addEventListener('input',()=>saveChallengePlayerName(playerNameInput.value));
-  playerNameInput.addEventListener('change',()=>saveChallengePlayerName(playerNameInput.value));
- }
+document.addEventListener('DOMContentLoaded',()=>{
+ ensureData();refresh();
  $('challengeStartBtn')?.addEventListener('click',begin);
  $('challengeAddQuestion')?.addEventListener('click',addQuestion);
  $('challengeImportBtn')?.addEventListener('click',importQuestions);
+ $('challengeAIBuildPrompt')?.addEventListener('click',buildAIQuestionPrompt);
+ $('challengeAICopyPrompt')?.addEventListener('click',copyAIQuestionPrompt);
+ $('challengeAIPreviewBtn')?.addEventListener('click',previewAIQuestions);
+ $('challengeAIApproveBtn')?.addEventListener('click',approveAIQuestions);
  $('challengeMusicEnabled')?.addEventListener('change',saveMusicSettings);
  $('challengeMusicVolume')?.addEventListener('change',saveMusicSettings);
  $('challengeOptions')?.addEventListener('click',e=>{const b=e.target.closest('[data-challenge-answer]');if(b&&!b.hidden)selectAnswer(Number(b.dataset.challengeAnswer))});
@@ -22963,10 +22979,8 @@ function initializeSportsChallenge(){
  $('challengeResult')?.addEventListener('click',e=>{if(e.target.closest('#challengePlayAgain')){$('challengeResult').hidden=true;$('challengeWelcome').hidden=false;refresh()}if(e.target.closest('#challengeBackHome')){$('challengeResult').hidden=true;$('challengeWelcome').hidden=false}});
  document.addEventListener('click',e=>{if(e.target.closest('#nav button[data-page="challengeSection"]'))setTimeout(openChallenge,50)});
  window.addEventListener('storage',e=>{if(e.key==='manar_sports_v2')setTimeout(refresh,100)});
-}
+});
 window.refreshSportsChallenge=refresh;
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeSportsChallenge,{once:true});
-else initializeSportsChallenge();
 })();
 </script>
 
