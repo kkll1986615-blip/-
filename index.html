@@ -1041,6 +1041,160 @@ body>header #platformDescriptionText{
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 </style>
+
+<style id="challenge-options-progress-premium-20261208">
+/* تحسين موضع شريط السباق بجوار الخيارات داخل قسم التحدي فقط */
+#challengeSection .challenge-play-arena{
+  display:grid;
+  grid-template-columns:minmax(150px,.68fr) minmax(0,1.55fr);
+  gap:14px;
+  align-items:stretch;
+  direction:ltr;
+  margin:14px 0 8px;
+}
+#challengeSection .challenge-play-arena .challenge-progress-panel{
+  min-width:0;
+  margin:0!important;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  border:1px solid #b8d9f4;
+  border-radius:18px;
+  padding:13px 11px;
+  background:linear-gradient(155deg,#eaf8ff 0%,#f3efff 52%,#edfff5 100%);
+  box-shadow:0 9px 24px rgba(41,105,165,.13);
+  overflow:hidden;
+  position:relative;
+}
+#challengeSection .challenge-play-arena .challenge-progress-panel:before{
+  content:"";position:absolute;inset:0 0 auto;height:4px;
+  background:linear-gradient(90deg,#17b979,#25a8e8,#8b5cf6,#ffb83e);
+}
+#challengeSection .challenge-play-arena .challenge-progress-heading{
+  direction:rtl;flex-wrap:wrap;align-items:center;
+  margin:3px 0 12px;color:#1c4774;font-size:13px;
+}
+#challengeSection .challenge-play-arena .challenge-progress-heading strong{font-size:13px;font-weight:1000}
+#challengeSection .challenge-play-arena .challenge-progress-heading>b{
+  color:#5230a5;background:linear-gradient(120deg,#eee7ff,#f9f4ff);
+  border:1px solid #d8caff;font-weight:1000;
+}
+#challengeSection .challenge-play-arena .challenge-progress-row{
+  flex:1;min-height:240px;grid-template-columns:13px minmax(0,1fr);
+  gap:10px;direction:ltr;align-items:stretch;
+}
+#challengeSection .challenge-play-arena .challenge-progress-track{
+  width:13px;min-height:240px;border:1px solid #c1d7ee;
+  background:linear-gradient(180deg,#eadfff,#dff0ff 48%,#d9f7e9);
+  box-shadow:inset 0 2px 5px rgba(28,65,104,.13),0 2px 5px rgba(255,255,255,.75);
+}
+#challengeSection .challenge-play-arena .challenge-progress-fill{
+  background:linear-gradient(0deg,#00b56d 0%,#11b6b2 38%,#368eea 70%,#8656df 100%);
+  box-shadow:0 0 12px rgba(42,153,207,.32);
+}
+#challengeSection .challenge-play-arena .challenge-progress-levels{direction:rtl;gap:8px}
+#challengeSection .challenge-play-arena .challenge-progress-level{
+  padding:10px 9px;border-radius:12px;background:rgba(255,255,255,.9);
+  border:1px solid #d9e8f4;box-shadow:0 3px 8px rgba(35,79,124,.045);
+}
+#challengeSection .challenge-play-arena .challenge-progress-level b{font-size:11px;color:#3b526b}
+#challengeSection .challenge-play-arena .challenge-progress-level small{font-size:10px;line-height:1.6;color:#718196}
+#challengeSection .challenge-play-arena .challenge-progress-level.active{
+  border-color:#72b6f2;background:linear-gradient(130deg,#e4f4ff,#f5f0ff);
+  box-shadow:0 5px 15px rgba(45,129,208,.14),inset -3px 0 #258be4;
+}
+#challengeSection .challenge-play-arena .challenge-progress-level.active b{color:#155ea5}
+#challengeSection .challenge-play-arena .challenge-progress-level.done{
+  border-color:#8edcba;background:linear-gradient(130deg,#e4fff0,#f5fffa);
+  box-shadow:inset -3px 0 #16a36a;
+}
+#challengeSection .challenge-play-arena .challenge-progress-level.done b{color:#087a50}
+#challengeSection .challenge-play-arena .challenge-progress-footer{
+  direction:rtl;flex-wrap:wrap;justify-content:space-between;
+  margin-top:11px;padding-top:9px;font-size:10px;
+  border-top:1px solid rgba(112,150,190,.2);
+}
+#challengeSection .challenge-play-arena .challenge-progress-footer strong{
+  color:#5f3ab0;background:#f0eaff;padding:4px 7px;border-radius:8px;
+}
+#challengeSection .challenge-answer-column{direction:rtl;min-width:0;display:flex;flex-direction:column;gap:12px}
+#challengeSection .challenge-answer-column .challenge-options{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-content:start;
+}
+#challengeSection .challenge-answer-column .challenge-option{
+  min-width:0;min-height:66px;padding:12px 11px;border:1px solid #cfe0f1;
+  border-radius:15px;background:linear-gradient(145deg,#fff,#f5faff);
+  color:#244360;box-shadow:0 4px 11px rgba(30,81,132,.07);
+  line-height:1.65;overflow-wrap:anywhere;
+}
+#challengeSection .challenge-answer-column .challenge-option:nth-child(4n+1) .opt-letter{background:linear-gradient(135deg,#dff7ee,#bdf0dc);color:#087b55}
+#challengeSection .challenge-answer-column .challenge-option:nth-child(4n+2) .opt-letter{background:linear-gradient(135deg,#e4efff,#c9ddff);color:#205eb2}
+#challengeSection .challenge-answer-column .challenge-option:nth-child(4n+3) .opt-letter{background:linear-gradient(135deg,#f1e8ff,#dfd0ff);color:#7041b6}
+#challengeSection .challenge-answer-column .challenge-option:nth-child(4n) .opt-letter{background:linear-gradient(135deg,#fff0d9,#ffdfab);color:#9b5b00}
+#challengeSection .challenge-answer-column .challenge-option:hover:not(:disabled){
+  transform:translateY(-2px);border-color:#5ca9e8;
+  background:linear-gradient(140deg,#eef8ff,#f7f1ff);
+  box-shadow:0 8px 18px rgba(42,124,194,.14);
+}
+#challengeSection .challenge-answer-column .challenge-option.selected{
+  background:linear-gradient(135deg,#fff2b9,#ffe2a2)!important;
+  border:2px solid #e9a91d!important;color:#704b00!important;
+  box-shadow:0 5px 15px rgba(217,153,20,.2);
+}
+#challengeSection .challenge-answer-column .challenge-option.correct{
+  background:linear-gradient(135deg,#d9fbe9,#baf2d4)!important;
+  border:2px solid #15a66b!important;color:#075f3d!important;
+}
+#challengeSection .challenge-answer-column .challenge-option.wrong{
+  background:linear-gradient(135deg,#ffe2e5,#ffcbd2)!important;
+  border:2px solid #df4355!important;color:#922333!important;
+}
+#challengeSection .challenge-answer-column .challenge-answer-actions{margin-top:0;align-items:stretch}
+#challengeSection .challenge-answer-column #challengeConfirmAnswer{
+  border:0;border-radius:12px;padding:12px 16px;min-height:45px;
+  background:linear-gradient(110deg,#087fce,#6557d9);color:#fff;
+  font-weight:1000;box-shadow:0 6px 15px rgba(45,103,201,.22);
+}
+#challengeSection .challenge-answer-column #challengeConfirmAnswer:disabled{opacity:.48;box-shadow:none}
+@media(max-width:760px){
+  #challengeSection .challenge-play-arena{grid-template-columns:minmax(122px,.62fr) minmax(0,1.5fr);gap:10px}
+  #challengeSection .challenge-play-arena .challenge-progress-row,#challengeSection .challenge-play-arena .challenge-progress-track{min-height:220px}
+  #challengeSection .challenge-play-arena .challenge-progress-heading{gap:6px}
+}
+@media(max-width:520px){
+  #challengeSection .challenge-play-arena{grid-template-columns:minmax(92px,.42fr) minmax(0,1fr);gap:8px;margin-top:11px}
+  #challengeSection .challenge-play-arena .challenge-progress-panel{padding:10px 7px;border-radius:14px}
+  #challengeSection .challenge-play-arena .challenge-progress-heading{display:flex;flex-direction:column;align-items:stretch;text-align:center;margin-bottom:9px}
+  #challengeSection .challenge-play-arena .challenge-progress-heading strong{font-size:10px}
+  #challengeSection .challenge-play-arena .challenge-progress-heading>b{font-size:9px;padding:5px 4px;white-space:normal;text-align:center}
+  #challengeSection .challenge-play-arena .challenge-progress-row{grid-template-columns:8px minmax(0,1fr);gap:6px;min-height:218px}
+  #challengeSection .challenge-play-arena .challenge-progress-track{width:8px;min-height:218px}
+  #challengeSection .challenge-play-arena .challenge-progress-levels{gap:6px}
+  #challengeSection .challenge-play-arena .challenge-progress-level{padding:7px 5px;border-radius:9px}
+  #challengeSection .challenge-play-arena .challenge-progress-level b{font-size:9px;line-height:1.5}
+  #challengeSection .challenge-play-arena .challenge-progress-level small{font-size:8px;line-height:1.5}
+  #challengeSection .challenge-play-arena .challenge-progress-footer{display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:center;font-size:8px}
+  #challengeSection .challenge-answer-column{gap:9px}
+  #challengeSection .challenge-answer-column .challenge-options{grid-template-columns:1fr;gap:8px}
+  #challengeSection .challenge-answer-column .challenge-option{min-height:52px;padding:9px 8px;font-size:12px;gap:7px}
+  #challengeSection .challenge-answer-column .challenge-option .opt-letter{width:25px;height:25px;border-radius:8px}
+  #challengeSection .challenge-answer-column .challenge-answer-actions{gap:8px}
+  #challengeSection .challenge-answer-column #challengeConfirmAnswer{width:100%;font-size:12px;padding:10px 8px}
+}
+@media(max-width:360px){
+  #challengeSection .challenge-play-arena{grid-template-columns:84px minmax(0,1fr);gap:7px}
+  #challengeSection .challenge-play-arena .challenge-progress-panel{padding-inline:5px}
+  #challengeSection .challenge-play-arena .challenge-progress-level small{font-size:7.5px}
+  #challengeSection .challenge-answer-column .challenge-option{font-size:11px}
+}
+</style>
+
+<style id="challenge-hide-scoring-from-visitors">
+/* إخفاء تفاصيل حساب النقاط عن الزائر فقط؛ تبقى ظاهرة للمدير والمخولين. */
+body.viewer #challengeSection .challenge-progression-intro,
+body.viewer #challengeSection .challenge-score-method,
+body.viewer #challengeSection .challenge-scoring-method{display:none!important}
+</style>
 </head><body>
 <div id="pdfGenerationProgress" aria-live="polite"><div class="pdf-progress-box"><div class="pdf-progress-icon">PDF</div><div class="pdf-progress-title">جاري تجهيز ملف PDF</div><div class="pdf-progress-text" id="pdfProgressText">يتم تجهيز الأرشيف، يرجى الانتظار...</div><div class="pdf-progress-track"><div class="pdf-progress-fill" id="pdfProgressFill"></div></div><div class="pdf-progress-percent" id="pdfProgressPercent">0%</div><div class="pdf-progress-note">لا تغلق الصفحة حتى يكتمل التحميل</div></div></div>
 
@@ -1095,10 +1249,28 @@ body>header #platformDescriptionText{
         <div class="challenge-game-top"><span id="challengeQuestionNumber">السؤال 1 من 35</span><span id="challengeStageBadge" class="challenge-stage-badge">🟢 المستوى السهل</span><span id="challengeScore">النقاط: 0 / 100</span></div>
         <div class="challenge-timer-row"><div class="challenge-timer-track"><span id="challengeTimerBar"></span></div><strong id="challengeTimerText">15</strong></div>
         <div class="challenge-question-box"><span class="challenge-question-label">السؤال الرياضي</span><h3 id="challengeQuestionText"></h3></div>
-        <div class="challenge-options" id="challengeOptions"></div>
-        <div class="challenge-answer-actions">
-          <span id="challengeSelectionHint" aria-live="polite">اختر إجابتك أولاً، ثم اضغط «تأكيد الإجابة» قبل انتهاء الوقت</span>
-          <button type="button" id="challengeConfirmAnswer" disabled>تأكيد الإجابة ✓</button>
+        <div class="challenge-play-arena">
+                <div class="challenge-progress-panel" aria-live="polite">
+        <div class="challenge-progress-heading"><strong>🏁 مسار السباق</strong><b id="challengeProgressScore">0 / 100 نقطة</b></div>
+        <div class="challenge-progress-row">
+          <div class="challenge-progress-track" role="progressbar" aria-label="تقدم المتسابق" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="challengeProgressFill" class="challenge-progress-fill"></span>
+          </div>
+          <div class="challenge-progress-levels">
+            <div class="challenge-progress-level" data-progress-stage="0"><b>🟢 المستوى السهل</b><small><span id="challengeEasyProgressCount">0</span> / 10 صحيحة <em class="challenge-score-method">· السؤال ×2</em></small></div>
+            <div class="challenge-progress-level" data-progress-stage="1"><b>🔵 المستوى المتوسط</b><small><span id="challengeMediumProgressCount">0</span> / 15 صحيحة <em class="challenge-score-method">· السؤال ×2</em></small></div>
+            <div class="challenge-progress-level" data-progress-stage="2"><b>🟣 المستوى الصعب</b><small><span id="challengeHardProgressCount">0</span> / 10 صحيحة <em class="challenge-score-method">· السؤال ×5</em></small></div>
+          </div>
+        </div>
+        <div class="challenge-progress-footer"><span id="challengeProgressQuestion">0 من 35 إجابة صحيحة</span><strong>الهدف 100 نقطة</strong></div>
+      </div>
+          <div class="challenge-answer-column">
+            <div class="challenge-options" id="challengeOptions"></div>
+            <div class="challenge-answer-actions">
+              <span id="challengeSelectionHint" aria-live="polite">اختر إجابتك أولاً، ثم اضغط «تأكيد الإجابة» قبل انتهاء الوقت</span>
+              <button type="button" id="challengeConfirmAnswer" disabled>تأكيد الإجابة ✓</button>
+            </div>
+          </div>
         </div>
         <div class="challenge-lifelines" id="challengeLifelines" aria-label="وسائل المساعدة">
           <div class="challenge-lifelines-title">وسائل المساعدة — لكل وسيلة استخدام واحد في الجولة</div>
@@ -1106,31 +1278,19 @@ body>header #platformDescriptionText{
           <button type="button" data-lifeline="fifty">✂️ حذف إجابتين</button>
           <button type="button" data-lifeline="consultant">🤖 المستشار الذكي</button>
         </div>
-        <div class="challenge-consultant-panel" id="challengeConsultantPanel" hidden>
-          <div class="challenge-consultant-heading"><strong>🤖 المستشار الرياضي بالذكاء الاصطناعي</strong><button type="button" id="challengeCloseConsultant" aria-label="إغلاق">✕</button></div>
-          <p>اضغط «فتح ChatGPT»: سينسخ البرنامج السؤال والخيارات تلقائياً، ثم الصق النص في ChatGPT لتحصل على تلميح دون كشف الإجابة مباشرة.</p>
-          <textarea id="challengeConsultantPrompt" rows="5" readonly aria-label="نص السؤال المرسل للمستشار"></textarea>
-          <div class="challenge-consultant-actions"><button type="button" id="challengeCopyConsultant">نسخ السؤال للمستشار</button><button type="button" id="challengeOpenConsultant">فتح ChatGPT ↗</button></div>
+        <div class="challenge-consultant-panel" id="challengeConsultantPanel" hidden aria-live="polite">
+          <div class="challenge-consultant-heading"><strong>🤖 المستشار الرياضي الذكي</strong><button type="button" id="challengeCloseConsultant" aria-label="إغلاق الاستشارة واستئناف الوقت">✕</button></div>
+          <div class="challenge-consultant-paused">⏸️ الوقت متوقف مؤقتاً أثناء قراءة الاستشارة. أغلق هذه النافذة لاستئناف العد التنازلي.</div>
+          <div class="challenge-consultant-status" id="challengeConsultantStatus">يجري تحليل السؤال والخيارات...</div>
+          <div class="challenge-consultant-result" id="challengeConsultantResult" hidden></div>
+          <div class="challenge-consultant-actions"><button type="button" id="challengeConsultantRetry" hidden>إعادة التحليل</button></div>
+          <small class="challenge-consultant-disclaimer">النسب تقديرات ترجيحية من النموذج الذكي وليست ضماناً لصحة الإجابة.</small>
         </div>
         <div class="challenge-feedback" id="challengeFeedback" aria-live="polite"></div>
       </div>
       <div id="challengeResult" class="challenge-result" hidden></div>
     </div>
     <aside class="challenge-side-card">
-      <div class="challenge-progress-panel" aria-live="polite">
-        <div class="challenge-progress-heading"><strong>🏁 مسار السباق</strong><b id="challengeProgressScore">0 / 100 نقطة</b></div>
-        <div class="challenge-progress-row">
-          <div class="challenge-progress-track" role="progressbar" aria-label="تقدم المتسابق" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <span id="challengeProgressFill" class="challenge-progress-fill"></span>
-          </div>
-          <div class="challenge-progress-levels">
-            <div class="challenge-progress-level" data-progress-stage="0"><b>🟢 المستوى السهل</b><small><span id="challengeEasyProgressCount">0</span> / 10 صحيحة · السؤال ×2</small></div>
-            <div class="challenge-progress-level" data-progress-stage="1"><b>🔵 المستوى المتوسط</b><small><span id="challengeMediumProgressCount">0</span> / 15 صحيحة · السؤال ×2</small></div>
-            <div class="challenge-progress-level" data-progress-stage="2"><b>🟣 المستوى الصعب</b><small><span id="challengeHardProgressCount">0</span> / 10 صحيحة · السؤال ×5</small></div>
-          </div>
-        </div>
-        <div class="challenge-progress-footer"><span id="challengeProgressQuestion">0 من 35 إجابة صحيحة</span><strong>الهدف 100 نقطة</strong></div>
-      </div>
       <h3>🥇 لوحة المتصدرين</h3><p>أفضل نتائج المشاركين</p><div id="challengeLeaderboard"><div class="empty">لا توجد نتائج حتى الآن</div></div>
       <div class="challenge-bank-summary"><b>📚 بنك الأسئلة</b><div class="challenge-bank-count" id="challengeBankCount">0</div><small>سؤال رياضي محفوظ في المنصة</small><div class="challenge-target-counts"><span>السهل: <b id="challengeEasyCount">0</b></span><span>المتوسط: <b id="challengeMediumCount">0</b></span><span>الصعب: <b id="challengeHardCount">0</b></span></div></div>
     </aside>
@@ -1172,6 +1332,13 @@ body>header #platformDescriptionText{
         <h3>🎵 إعدادات الموسيقى</h3><label class="challenge-check"><input type="checkbox" id="challengeMusicEnabled" checked> تشغيل موسيقى العد التنازلي</label>
         <label for="challengeMusicVolume">مستوى الصوت</label><input type="range" id="challengeMusicVolume" min="0" max="100" value="45">
         <p class="challenge-admin-hint">تعمل الموسيقى بعد ضغط المتسابق على «ابدأ التحدي»، وتتوقف عند الإجابة أو انتهاء الوقت.</p>
+        <div class="challenge-consultant-endpoint-box">
+          <h4>🤖 ربط المستشار الذكي المباشر</h4>
+          <label for="challengeConsultantEndpoint">رابط خدمة المستشار (Cloudflare Worker)</label>
+          <input type="url" id="challengeConsultantEndpoint" inputmode="url" placeholder="https://اسم-الخدمة.workers.dev/consultant" autocomplete="url">
+          <button class="btn blue" type="button" id="challengeSaveConsultantEndpoint">💾 حفظ رابط المستشار</button>
+          <small>يُدخل المدير رابط الخدمة بعد إعدادها. مفتاح Gemini يُحفظ في الخادم ولا يوضع داخل ملف المنصة.</small>
+        </div>
         <h3 class="challenge-import-title">📥 استيراد بنك أسئلة</h3><p class="challenge-admin-hint">يمكن استيراد ملف JSON يحتوي على مصفوفة أسئلة، وكل سؤال يتضمن question وoptions (أربعة خيارات) وanswer (من 0 إلى 3) وdifficulty.</p>
         <textarea id="challengeBulkJson" rows="3" placeholder='[{"question":"...","options":["...","...","...","..."],"answer":0,"difficulty":"سهل"}]'></textarea>
         <button class="btn blue" type="button" id="challengeImportBtn">استيراد الأسئلة</button>
@@ -22665,6 +22832,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=v=>Array.isArray(v)?v:[];
 let round=[],roundIndex=0,score=0,correctCount=0,player='',timer=null,seconds=15,locked=false;
+let consultantPaused=false,consultantRequestActive=false,consultantAbortController=null;
 const CHALLENGE_STAGES=[{difficulty:'سهل',count:10,points:2,label:'المستوى السهل',emoji:'🟢'},{difficulty:'متوسط',count:15,points:2,label:'المستوى المتوسط',emoji:'🔵'},{difficulty:'صعب',count:10,points:5,label:'المستوى الصعب',emoji:'🟣'}];
 let stageCorrect={'سهل':0,'متوسط':0,'صعب':0};
 let selectedAnswer=null,hiddenAnswerIndexes=new Set(),usedLifelines={switch:false,fifty:false,consultant:false};
@@ -22709,6 +22877,7 @@ function updateStats(){
  $('challengeHardCount').textContent=qs.filter(q=>q.difficulty==='صعب').length;
  if($('challengeMusicEnabled'))$('challengeMusicEnabled').checked=setting().musicEnabled!==false;
  if($('challengeMusicVolume'))$('challengeMusicVolume').value=Number(setting().musicVolume??45);
+ if($('challengeConsultantEndpoint'))$('challengeConsultantEndpoint').value=String(setting().aiConsultantEndpoint||'');
  updateChallengeProgress();renderLeaderboard();renderQuestionAdmin();updateAIBankProgress();
 }
 function renderLeaderboard(){
@@ -22746,6 +22915,27 @@ function playChallengeTimeoutTone(){
  playChallengeAudio('challengeWrongAudio');
 }
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function runChallengeTimerInterval(){
+ if(timer||locked||consultantPaused)return;
+ timer=setInterval(()=>{
+  seconds--;updateTimer();
+  if(seconds<=0){
+   stopTimer();
+   // عند انتهاء الوقت نعتمد آخر خيار حدده المتسابق حتى دون الضغط على زر التأكيد.
+   // إذا لم يحدد أي خيار، تُعامل المحاولة على أنها بلا إجابة وتُعاد المسابقة من البداية.
+   const deadlineChoice=selectedAnswer===null?-1:selectedAnswer;
+   finishAnswer(deadlineChoice,true);
+  }
+ },1000);
+}
+function resumeChallengeTimer(){
+ if(!consultantPaused||locked)return;
+ consultantPaused=false;
+ if(seconds<=0){seconds=1;updateTimer();}
+ runChallengeTimerInterval();
+ playMusic();
+ updateLifelineButtons();
+}
 function stopChallengeFeedbackTones(){
  ['challengeWrongAudio','challengeCorrectAudio'].forEach(id=>{
   const a=$(id);if(!a)return;
@@ -22811,39 +23001,29 @@ function updateChallengeProgress(){
  });
 }
 function startTimer(){
- stopTimer();seconds=15;updateTimer();
- timer=setInterval(()=>{
-  seconds--;updateTimer();
-  if(seconds<=0){
-   stopTimer();
-   // عند انتهاء الوقت نعتمد آخر خيار حدده المتسابق حتى دون الضغط على زر التأكيد.
-   // إذا لم يحدد أي خيار، تُعامل المحاولة على أنها بلا إجابة وتُعاد المسابقة من البداية.
-   const deadlineChoice=selectedAnswer===null?-1:selectedAnswer;
-   finishAnswer(deadlineChoice,true);
-  }
- },1000);
+ stopTimer();consultantPaused=false;seconds=15;updateTimer();runChallengeTimerInterval();
 }
 function updateTimer(){$('challengeTimerText').textContent=seconds;$('challengeTimerBar').style.width=(seconds/15*100)+'%';$('challengeTimerBar').style.background=seconds<=5?'linear-gradient(90deg,#f04455,#ff8a5c)':'linear-gradient(90deg,#19c6b4,#ffd34f)';}
 function updateLifelineButtons(){
  const labels={switch:'🔄 تغيير السؤال',fifty:'✂️ حذف إجابتين',consultant:'🤖 المستشار الذكي'};
  document.querySelectorAll('#challengeLifelines [data-lifeline]').forEach(b=>{
   const key=b.dataset.lifeline,used=!!usedLifelines[key];
-  b.disabled=locked||used||(key==='switch'&&roundIndex>=round.length-1);
+  b.disabled=locked||consultantPaused||consultantRequestActive||used||(key==='switch'&&roundIndex>=round.length-1);
   b.classList.toggle('used',used);b.textContent=used?'✓ تم الاستخدام':labels[key];
  });
- $('challengeConfirmAnswer').disabled=locked||selectedAnswer===null;
+ $('challengeConfirmAnswer').disabled=locked||consultantPaused||selectedAnswer===null;
 }
 function selectAnswer(choice){
- if(locked||hiddenAnswerIndexes.has(choice))return;
+ if(locked||consultantPaused||hiddenAnswerIndexes.has(choice))return;
  selectedAnswer=choice;
  [...$('challengeOptions').querySelectorAll('[data-challenge-answer]')].forEach((b,i)=>b.classList.toggle('selected',i===choice));
  $('challengeSelectionHint').textContent='تم تحديد اختيارك. لم تُكشف النتيجة بعد.';
  $('challengeFeedback').textContent='';
  updateLifelineButtons();
 }
-function confirmSelectedAnswer(){if(selectedAnswer===null||locked)return;finishAnswer(selectedAnswer,false)}
+function confirmSelectedAnswer(){if(selectedAnswer===null||locked||consultantPaused)return;finishAnswer(selectedAnswer,false)}
 function useSwitchQuestion(){
- if(locked||usedLifelines.switch)return;
+ if(locked||consultantPaused||usedLifelines.switch)return;
  const current=round[roundIndex];if(!current)return;
  const bank=questions().filter(q=>q.difficulty===current.difficulty&&String(q.id)!==String(current.id));
  if(!bank.length){alert('لا يوجد سؤال بديل في هذا المستوى حالياً.');return}
@@ -22857,7 +23037,7 @@ function useSwitchQuestion(){
  updateLifelineButtons();showQuestion();
 }
 function useFiftyFifty(){
- if(locked||usedLifelines.fifty)return;
+ if(locked||consultantPaused||usedLifelines.fifty)return;
  const correct=Number(round[roundIndex].answer);
  const wrong=[0,1,2,3].filter(i=>i!==correct).sort(()=>Math.random()-.5);
  hiddenAnswerIndexes=new Set(wrong.slice(0,2));usedLifelines.fifty=true;
@@ -22867,31 +23047,94 @@ function useFiftyFifty(){
  $('challengeSelectionHint').textContent='تم حذف إجابتين خاطئتين. اختر من الخيارين المتبقيين.';
  updateLifelineButtons();
 }
+function consultantEndpoint(){return String(setting().aiConsultantEndpoint||'').trim()}
 function useConsultant(){
- if(locked||usedLifelines.consultant)return;
- const q=round[roundIndex],letters=['أ','ب','ج','د'];
- const opts=q.options.map((o,i)=>`${letters[i]}) ${o}`).join('\n');
- const prompt=`أنت مستشار رياضي في مسابقة معلومات رياضية. ساعد المتسابق بتلميح منطقي قصير دون أن تكشف الإجابة الصحيحة أو تذكر حرفها أو رقمها.\nالسؤال: ${q.question}\nالخيارات:\n${opts}\nقدّم تلميحاً محايداً يساعد على التفكير، ولا تخمّن إن لم تكن متأكداً.`;
- $('challengeConsultantPrompt').value=prompt;
- $('challengeConsultantPanel').hidden=false;
- usedLifelines.consultant=true;updateLifelineButtons();
-}
-function showConsultantCopied(){
- const b=$('challengeCopyConsultant');if(b){b.textContent='✓ تم النسخ';setTimeout(()=>{if($('challengeCopyConsultant'))$('challengeCopyConsultant').textContent='نسخ السؤال للمستشار'},1800)}
-}
-async function copyConsultantPrompt(){
- const field=$('challengeConsultantPrompt');if(!field.value)return;
- try{
-  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(field.value)}
-  else{field.focus();field.select();if(!document.execCommand('copy'))throw new Error('copy unavailable')}
-  showConsultantCopied();
- }catch(e){field.focus();field.select();alert('تعذر النسخ التلقائي. حدد النص وانسخه يدوياً ثم افتح ChatGPT.');}
-}
-function openConsultantChat(){
- const field=$('challengeConsultantPrompt');if(field&&field.value){
-  try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(field.value).then(showConsultantCopied).catch(()=>{});else{field.focus();field.select();document.execCommand('copy');showConsultantCopied()}}catch(e){}
+ if(locked||consultantPaused||consultantRequestActive||usedLifelines.consultant)return;
+ const endpoint=consultantEndpoint();
+ if(!endpoint){
+  alert('لم يتم ربط خدمة المستشار الذكي بعد. اطلب من المدير إعداد رابط الخدمة من إدارة التحدي أولاً.');
+  return;
  }
- window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
+ stopTimer();stopMusic();stopChallengeFeedbackTones();
+ consultantPaused=true;consultantRequestActive=true;
+ $('challengeConsultantPanel').hidden=false;
+ $('challengeConsultantStatus').hidden=false;
+ $('challengeConsultantStatus').textContent='🤖 يجري تحليل السؤال والخيارات الأربعة... الوقت متوقف الآن.';
+ $('challengeConsultantResult').hidden=true;
+ $('challengeConsultantResult').innerHTML='';
+ $('challengeConsultantRetry').hidden=true;
+ updateLifelineButtons();
+ requestChallengeConsultant();
+}
+async function requestChallengeConsultant(){
+ const q=round[roundIndex];if(!q){consultantRequestActive=false;return;}
+ const endpoint=consultantEndpoint();
+ if(!endpoint){showConsultantError('رابط خدمة المستشار غير محفوظ. أغلق النافذة وأبلغ المدير.');return;}
+ if(consultantAbortController){try{consultantAbortController.abort()}catch(e){}}
+ consultantAbortController=new AbortController();
+ const currentController=consultantAbortController;
+ const timeout=setTimeout(()=>{try{currentController.abort()}catch(e){}},25000);
+ try{
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:String(q.question||''),options:q.options.map(x=>String(x)),difficulty:String(q.difficulty||'') }),signal:currentController.signal});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data||data.ok!==true)throw new Error(data.error||('تعذر الاتصال بخدمة المستشار ('+response.status+').'));
+  const percentages=Array.isArray(data.percentages)?data.percentages.map(v=>Math.max(0,Math.round(Number(v)||0))):[];
+  if(percentages.length!==4||percentages.reduce((a,b)=>a+b,0)!==100)throw new Error('وصلت نسب غير مكتملة من خدمة المستشار. أعد المحاولة.');
+  if($('challengeConsultantPanel').hidden)return;
+  consultantRequestActive=false;usedLifelines.consultant=true;
+  renderConsultantAdvice(q,percentages,data);
+  $('challengeConsultantRetry').hidden=true;
+  updateLifelineButtons();
+ }catch(error){
+  if($('challengeConsultantPanel').hidden)return;
+  if(error&&error.name==='AbortError')showConsultantError('انتهت مهلة الاتصال أو أُلغيت المحاولة. يمكنك إعادة التحليل.');
+  else showConsultantError(error?.message||'تعذر الحصول على استشارة حالياً. تحقق من اتصال الخدمة.');
+ }finally{
+  clearTimeout(timeout);
+  if(consultantAbortController===currentController){
+   consultantAbortController=null;
+   consultantRequestActive=false;
+   updateLifelineButtons();
+  }
+ }
+}
+function renderConsultantAdvice(q,percentages,data){
+ const letters=['أ','ب','ج','د'];
+ const ranking=percentages.map((percent,index)=>({percent,index})).sort((a,b)=>b.percent-a.percent);
+ const best=ranking[0];
+ const result=$('challengeConsultantResult');
+ result.innerHTML=
+  `<div class="challenge-consultant-pick"><span>ترجيح المستشار الأعلى</span><strong>الخيار ${letters[best.index]} · ${best.percent}%</strong><b>${esc(q.options[best.index])}</b></div>`+
+  `<div class="challenge-consultant-percent-list">`+
+  percentages.map((percent,index)=>`<div class="challenge-consultant-percent-row"><div class="challenge-consultant-percent-title"><span><b>${letters[index]}</b> ${esc(q.options[index])}</span><strong>${percent}%</strong></div><div class="challenge-consultant-percent-track"><i style="width:${percent}%"></i></div></div>`).join('')+
+  `</div>`+
+  `<div class="challenge-consultant-hint"><b>💡 تلميح المستشار</b><p>${esc(data.hint||'قارن بين الخيارات واستبعد ما لا يتوافق مع صياغة السؤال.')}</p></div>`+
+  `<div class="challenge-consultant-reason">${esc(data.reason||'هذه نسب ترجيحية تقديرية بحسب تحليل السؤال والخيارات.')}</div>`;
+ result.hidden=false;
+ $('challengeConsultantStatus').hidden=true;
+}
+function showConsultantError(message){
+ consultantRequestActive=false;
+ $('challengeConsultantStatus').hidden=false;
+ $('challengeConsultantStatus').textContent='⚠️ '+message+' الوقت ما زال متوقفاً حتى تغلق النافذة.';
+ $('challengeConsultantRetry').hidden=false;
+ updateLifelineButtons();
+}
+function retryChallengeConsultant(){
+ if(!consultantPaused||consultantRequestActive||usedLifelines.consultant)return;
+ $('challengeConsultantRetry').hidden=true;
+ $('challengeConsultantStatus').hidden=false;
+ $('challengeConsultantStatus').textContent='🤖 يجري إعادة تحليل السؤال...';
+ $('challengeConsultantResult').hidden=true;
+ consultantRequestActive=true;updateLifelineButtons();requestChallengeConsultant();
+}
+function closeChallengeConsultant(){
+ if(consultantAbortController){try{consultantAbortController.abort()}catch(e){}consultantAbortController=null;}
+ consultantRequestActive=false;
+ $('challengeConsultantPanel').hidden=true;
+ $('challengeConsultantRetry').hidden=true;
+ if(consultantPaused)resumeChallengeTimer();
+ else updateLifelineButtons();
 }
 function begin(){
  if(!ensureData())return alert('قاعدة بيانات المنصة غير جاهزة حالياً.');
@@ -22921,6 +23164,8 @@ function restartChallengeRace(){
 }
 function showQuestion(){
  stopChallengeFeedbackTones();
+ if(consultantAbortController){try{consultantAbortController.abort()}catch(e){}consultantAbortController=null;}
+ consultantPaused=false;consultantRequestActive=false;
  if(roundIndex>=round.length)return finishRound();
  locked=false;selectedAnswer=null;hiddenAnswerIndexes=new Set();
  const q=round[roundIndex];
@@ -22980,7 +23225,7 @@ function finishRound(){
  d.challengeScores.push(record);d.challengeScores=d.challengeScores.slice(-500);
  if(typeof window.save==='function')window.save();
  updateChallengeProgress();
- $('challengeResult').innerHTML=`<div class="result-icon">🏆</div><h3>أحسنت يا ${esc(player)}!</h3><div class="result-score">${score} / 100 نقطة</div><p>أكملت السباق: ${correctCount} إجابة صحيحة من ${round.length}</p><p>السهل: 20 نقطة · المتوسط: 30 نقطة · الصعب: 50 نقطة</p><button class="btn" id="challengePlayAgain">🔄 جولة جديدة</button><button class="btn secondary" id="challengeBackHome">العودة إلى البداية</button>`;
+ $('challengeResult').innerHTML=`<div class="result-icon">🏆</div><h3>أحسنت يا ${esc(player)}!</h3><div class="result-score">${score} / 100 نقطة</div><p>أكملت السباق: ${correctCount} إجابة صحيحة من ${round.length}</p><p class="challenge-scoring-method">السهل: 20 نقطة · المتوسط: 30 نقطة · الصعب: 50 نقطة</p><button class="btn" id="challengePlayAgain">🔄 جولة جديدة</button><button class="btn secondary" id="challengeBackHome">العودة إلى البداية</button>`;
  updateStats();
 }
 function addQuestion(){
@@ -23085,8 +23330,16 @@ function deleteQuestion(id){
  d.challengeQuestions=d.challengeQuestions.filter(x=>String(x.id)!==String(id));if(typeof window.save==='function')window.save();updateStats();
 }
 function saveMusicSettings(){
- if(!canManage())return;const d=dbRef();d.challengeSettings={musicEnabled:$('challengeMusicEnabled').checked,musicVolume:Number($('challengeMusicVolume').value)};
+ if(!canManage())return;const d=dbRef(),old=setting();
+ d.challengeSettings={...old,musicEnabled:$('challengeMusicEnabled').checked,musicVolume:Number($('challengeMusicVolume').value),aiConsultantEndpoint:$('challengeConsultantEndpoint')?String($('challengeConsultantEndpoint').value||'').trim():String(old.aiConsultantEndpoint||'').trim()};
  if(typeof window.save==='function')window.save();
+}
+function saveConsultantEndpoint(){
+ if(!canManage())return;
+ const value=String($('challengeConsultantEndpoint')?.value||'').trim();
+ if(value&&!/^https:\/\//i.test(value)){alert('أدخل رابط HTTPS صالحاً لخدمة المستشار.');return;}
+ saveMusicSettings();
+ alert(value?'تم حفظ رابط المستشار الذكي.':'تم مسح رابط المستشار الذكي.');
 }
 function refresh(){if(!ensureData())return;updateStats()}
 function openChallenge(){refresh()}
@@ -23104,9 +23357,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('challengeOptions')?.addEventListener('click',e=>{const b=e.target.closest('[data-challenge-answer]');if(b&&!b.hidden)selectAnswer(Number(b.dataset.challengeAnswer))});
  $('challengeConfirmAnswer')?.addEventListener('click',confirmSelectedAnswer);
  $('challengeLifelines')?.addEventListener('click',e=>{const b=e.target.closest('[data-lifeline]');if(!b)return;const key=b.dataset.lifeline;if(key==='switch')useSwitchQuestion();if(key==='fifty')useFiftyFifty();if(key==='consultant')useConsultant()});
- $('challengeCloseConsultant')?.addEventListener('click',()=>{$('challengeConsultantPanel').hidden=true});
- $('challengeCopyConsultant')?.addEventListener('click',copyConsultantPrompt);
- $('challengeOpenConsultant')?.addEventListener('click',openConsultantChat);
+ $('challengeCloseConsultant')?.addEventListener('click',closeChallengeConsultant);
+ $('challengeConsultantRetry')?.addEventListener('click',retryChallengeConsultant);
+ $('challengeSaveConsultantEndpoint')?.addEventListener('click',saveConsultantEndpoint);
  $('challengeQuestionAdminList')?.addEventListener('click',e=>{const b=e.target.closest('[data-challenge-delete]');if(b)deleteQuestion(b.dataset.challengeDelete)});
  $('challengeResult')?.addEventListener('click',e=>{if(e.target.closest('#challengePlayAgain')){resetChallengeHome();$('challengeResult').hidden=true;$('challengeWelcome').hidden=false;refresh()}if(e.target.closest('#challengeBackHome')){resetChallengeHome();$('challengeResult').hidden=true;$('challengeWelcome').hidden=false;refresh()}});
  document.addEventListener('click',e=>{if(e.target.closest('#nav button[data-page="challengeSection"]'))setTimeout(openChallenge,50)});
@@ -23162,7 +23415,6 @@ window.refreshSportsChallenge=refresh;
 #challengeSection .challenge-consultant-heading{display:flex;justify-content:space-between;align-items:center;color:#244b9c;gap:10px}
 #challengeSection #challengeCloseConsultant{border:0;border-radius:9px;background:#fff;color:#4e5a80;padding:6px 10px}
 #challengeSection .challenge-consultant-panel p{font-size:12px;line-height:1.7;color:#536a8f}
-#challengeSection #challengeConsultantPrompt{width:100%;border:1px solid #c5d9f3;border-radius:10px;padding:10px;background:#fff;color:#30415f;direction:rtl}
 #challengeSection .challenge-consultant-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
 #challengeSection .challenge-consultant-actions button,#challengeSection .challenge-consultant-actions a{display:inline-flex;justify-content:center;align-items:center;text-decoration:none;border:0;border-radius:10px;padding:10px 14px;background:linear-gradient(100deg,#2458c9,#7a52d5);color:#fff;font-size:12px;font-weight:900}
 #challengeSection .challenge-feedback{padding:6px;font-size:15px}
@@ -23228,3 +23480,37 @@ window.refreshSportsChallenge=refresh;
 
 
 
+
+
+<style id="challenge-consultant-live-20261208">
+#challengeSection .challenge-consultant-paused{margin:11px 0;padding:10px 12px;border-radius:11px;background:linear-gradient(100deg,#fff0b6,#fff8de);border:1px solid #f0d477;color:#76500a;font-size:12px;font-weight:900}
+#challengeSection .challenge-consultant-status{margin:12px 0;padding:18px 12px;text-align:center;border-radius:13px;background:linear-gradient(135deg,#edf7ff,#f0eaff);border:1px dashed #9eb8ef;color:#3157a5;font-size:13px;font-weight:900;line-height:1.8}
+#challengeSection .challenge-consultant-result{margin-top:12px}
+#challengeSection .challenge-consultant-pick{display:grid;gap:5px;padding:13px;border-radius:14px;background:linear-gradient(120deg,#fff0b5,#ffe0a0);border:1px solid #f2ca62;color:#70480a;text-align:center}
+#challengeSection .challenge-consultant-pick span{font-size:11px;font-weight:900}
+#challengeSection .challenge-consultant-pick strong{font-size:22px;color:#805000}
+#challengeSection .challenge-consultant-pick b{font-size:14px;color:#49330b}
+#challengeSection .challenge-consultant-percent-list{display:grid;gap:10px;margin:13px 0}
+#challengeSection .challenge-consultant-percent-row{padding:10px;border-radius:12px;background:#fff;border:1px solid #dbe5f3}
+#challengeSection .challenge-consultant-percent-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;color:#30476a;font-size:12px;font-weight:800}
+#challengeSection .challenge-consultant-percent-title span{display:flex;align-items:center;gap:7px;min-width:0}
+#challengeSection .challenge-consultant-percent-title span b{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#e9efff;color:#345cc1}
+#challengeSection .challenge-consultant-percent-title strong{color:#3159be;font-size:14px;direction:ltr}
+#challengeSection .challenge-consultant-percent-track{height:10px;border-radius:99px;overflow:hidden;background:#edf1f8}
+#challengeSection .challenge-consultant-percent-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#14b88a,#3f8de8,#8c62dc);transition:width .45s ease}
+#challengeSection .challenge-consultant-hint{padding:12px;border-radius:13px;background:linear-gradient(135deg,#e7fff3,#f1fff8);border:1px solid #bfe9d1;color:#176847}
+#challengeSection .challenge-consultant-hint b{font-size:12px}
+#challengeSection .challenge-consultant-hint p{margin:5px 0 0;color:#295e4a;font-size:13px;line-height:1.8}
+#challengeSection .challenge-consultant-reason{margin-top:9px;padding:10px;border-radius:11px;background:#f3f5ff;color:#58648a;font-size:11px;line-height:1.7}
+#challengeSection .challenge-consultant-disclaimer{display:block;margin-top:10px;color:#6c7894;font-size:10px;line-height:1.7}
+#challengeSection #challengeConsultantRetry{border:0;border-radius:10px;padding:10px 14px;background:linear-gradient(100deg,#2458c9,#7a52d5);color:#fff;font-size:12px;font-weight:900}
+#challengeSection .challenge-consultant-endpoint-box{margin-top:15px;padding:12px;border:1px solid #cfdcf4;border-radius:13px;background:linear-gradient(135deg,#f2f7ff,#fbf4ff)}
+#challengeSection .challenge-consultant-endpoint-box h4{margin:0 0 10px;color:#3157a5;font-size:14px}
+#challengeSection .challenge-consultant-endpoint-box small{display:block;margin-top:8px;color:#64718d;font-size:11px;line-height:1.7}
+#challengeSection #challengeSaveConsultantEndpoint{width:100%;margin-top:8px}
+@media(max-width:600px){
+ #challengeSection .challenge-consultant-panel{padding:11px}
+ #challengeSection .challenge-consultant-pick strong{font-size:20px}
+ #challengeSection .challenge-consultant-percent-title{font-size:11px}
+}
+</style>
