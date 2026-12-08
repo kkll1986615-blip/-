@@ -1257,9 +1257,9 @@ body.viewer #challengeSection .challenge-scoring-method{display:none!important}
             <span id="challengeProgressFill" class="challenge-progress-fill"></span>
           </div>
           <div class="challenge-progress-levels">
-            <div class="challenge-progress-level" data-progress-stage="0"><b>🟢 المستوى السهل</b><small><span id="challengeEasyProgressCount">0</span> / 10 صحيحة <em class="challenge-score-method">· السؤال ×2</em></small></div>
-            <div class="challenge-progress-level" data-progress-stage="1"><b>🔵 المستوى المتوسط</b><small><span id="challengeMediumProgressCount">0</span> / 15 صحيحة <em class="challenge-score-method">· السؤال ×2</em></small></div>
             <div class="challenge-progress-level" data-progress-stage="2"><b>🟣 المستوى الصعب</b><small><span id="challengeHardProgressCount">0</span> / 10 صحيحة <em class="challenge-score-method">· السؤال ×5</em></small></div>
+            <div class="challenge-progress-level" data-progress-stage="1"><b>🔵 المستوى المتوسط</b><small><span id="challengeMediumProgressCount">0</span> / 15 صحيحة <em class="challenge-score-method">· السؤال ×2</em></small></div>
+            <div class="challenge-progress-level" data-progress-stage="0"><b>🟢 المستوى السهل</b><small><span id="challengeEasyProgressCount">0</span> / 10 صحيحة <em class="challenge-score-method">· السؤال ×2</em></small></div>
           </div>
         </div>
         <div class="challenge-progress-footer"><span id="challengeProgressQuestion">0 من 35 إجابة صحيحة</span><strong>الهدف 100 نقطة</strong></div>
@@ -1287,6 +1287,10 @@ body.viewer #challengeSection .challenge-scoring-method{display:none!important}
           <small class="challenge-consultant-disclaimer">النسب تقديرات ترجيحية من النموذج الذكي وليست ضماناً لصحة الإجابة.</small>
         </div>
         <div class="challenge-feedback" id="challengeFeedback" aria-live="polite"></div>
+        <div id="challengeManualRestart" class="challenge-manual-restart" hidden aria-live="polite">
+          <p id="challengeManualRestartMessage">انتهت المحاولة. لن يبدأ تحدٍّ جديد تلقائياً.</p>
+          <button type="button" id="challengeManualRestartBtn">🔁 إعادة التحدي من البداية</button>
+        </div>
       </div>
       <div id="challengeResult" class="challenge-result" hidden></div>
     </div>
@@ -1298,7 +1302,7 @@ body.viewer #challengeSection .challenge-scoring-method{display:none!important}
   <div class="challenge-admin" id="challengeAdminPanel" hidden>
     <div class="challenge-admin-heading"><div><span>⚙️ إدارة التحدي</span><small>إضافة الأسئلة وإدارة بنك التحدي وإعدادات الموسيقى</small></div><span class="challenge-admin-lock">للمدير والمخولين فقط</span></div>
     <div class="challenge-ai-bank-box">
-      <div class="challenge-ai-title-row"><div><h3>🤖 تحديث بنك المعلومات بالذكاء الاصطناعي</h3><p>أنشئ دفعات من الأسئلة الرياضية، راجعها، ثم أضفها إلى البنك دون تكرار.</p></div><span class="challenge-ai-target">الهدف: 5,000 سؤال</span></div>
+      <div class="challenge-ai-title-row"><div><h3>🤖 تحديث بنك المعلومات بالذكاء الاصطناعي</h3><p>توليد الأسئلة الرياضية وفحصها وحفظها مباشرة داخل بنك التحدي.</p></div><span class="challenge-ai-target">الهدف: 5,000 سؤال</span></div>
       <div class="challenge-ai-progress-wrap"><div class="challenge-ai-progress-label"><strong><span id="challengeAITotalCount">0</span> / 5,000 سؤال</strong><b id="challengeAIProgressPercent">0%</b></div><div class="challenge-ai-progress"><span id="challengeAIProgressBar"></span></div></div>
       <div class="challenge-ai-levels">
         <div><span>🟢 السهل</span><strong><b id="challengeAIEasyCount">0</b> / 2,000</strong><small>متبقي <b id="challengeAIEasyRemain">2,000</b></small></div>
@@ -1306,19 +1310,20 @@ body.viewer #challengeSection .challenge-scoring-method{display:none!important}
         <div><span>🟣 الصعب</span><strong><b id="challengeAIHardCount">0</b> / 1,000</strong><small>متبقي <b id="challengeAIHardRemain">1,000</b></small></div>
       </div>
       <div class="challenge-ai-controls">
-        <div><label for="challengeAIDifficulty">المستوى المطلوب</label><select id="challengeAIDifficulty"><option value="auto">توزيع تلقائي حسب النقص</option><option value="سهل">سهل</option><option value="متوسط">متوسط</option><option value="صعب">صعب</option></select></div>
-        <div><label for="challengeAIBatchSize">عدد الأسئلة في الدفعة</label><select id="challengeAIBatchSize"><option value="10">10 أسئلة</option><option value="20" selected>20 سؤالاً</option><option value="30">30 سؤالاً</option><option value="50">50 سؤالاً</option></select></div>
-        <button type="button" class="challenge-ai-primary" id="challengeAIBuildPrompt">✨ تجهيز طلب التوليد</button>
+        <div><label for="challengeAIDifficulty">مستوى الأسئلة</label><select id="challengeAIDifficulty"><option value="auto">تلقائي حسب النقص</option><option value="سهل">سهل</option><option value="متوسط">متوسط</option><option value="صعب">صعب</option></select></div>
+        <div><label for="challengeAIBatchSize">عدد الأسئلة</label><select id="challengeAIBatchSize"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="50">50</option></select></div>
+        <button type="button" class="challenge-ai-primary" id="challengeAIAutoGenerateBtn">✨ ابدأ توليد الأسئلة في ChatGPT</button>
       </div>
-      <label class="challenge-ai-label" for="challengeAIPrompt">طلب جاهز للذكاء الاصطناعي</label>
-      <textarea id="challengeAIPrompt" rows="5" readonly placeholder="اختر المستوى والعدد ثم اضغط تجهيز طلب التوليد..."></textarea>
-      <div class="challenge-ai-actions"><button type="button" id="challengeAICopyPrompt">📋 نسخ الطلب</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">فتح ChatGPT ↗</a><a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">فتح Google AI Studio ↗</a></div>
-      <div class="challenge-ai-hint">طريقة الاستخدام: جهّز الطلب، انسخه إلى ChatGPT أو Gemini، واطلب إخراج JSON فقط. بعد ذلك الصق المصفوفة الناتجة في مربع الاستيراد أدناه، واعرض المعاينة قبل اعتماد الأسئلة. لا يحتاج الموقع إلى مفتاح API أو تخزين كلمة سر.</div>
-      <div class="challenge-ai-sources"><b>مراجع رياضية رسمية:</b> <a href="https://theifab.com/laws/latest/" target="_blank" rel="noopener noreferrer">قوانين كرة القدم – IFAB</a> · <a href="https://about.fiba.basketball/en/services/resource-hub/downloads" target="_blank" rel="noopener noreferrer">قوانين كرة السلة – FIBA</a> · <a href="https://worldathletics.org/about-iaaf/documents/technical-information" target="_blank" rel="noopener noreferrer">ألعاب القوى – World Athletics</a></div>
-      <label class="challenge-ai-label" for="challengeAIBulkJson">الصق هنا أسئلة الذكاء الاصطناعي بصيغة JSON</label>
-      <textarea id="challengeAIBulkJson" rows="6" placeholder='[{"question":"نص السؤال؟","options":["الخيار 1","الخيار 2","الخيار 3","الخيار 4"],"answer":0,"difficulty":"سهل","reference":"مصدر موثوق"}]'></textarea>
-      <div class="challenge-ai-actions"><button type="button" id="challengeAIPreviewBtn">🔎 فحص ومعاينة الدفعة</button><button type="button" id="challengeAIApproveBtn" disabled>✅ اعتماد وإضافة الأسئلة</button></div>
-      <div id="challengeAIPreviewSummary" class="challenge-ai-preview" aria-live="polite">لم يتم فحص أي دفعة بعد.</div>
+      <div class="challenge-ai-hint"><b>الطريقة الأسهل:</b> اختر المستوى والعدد واضغط الزر. سيفتح ChatGPT بطلب الأسئلة جاهزاً. بعد ظهور النتيجة، انسخها وارجع إلى هذه الصفحة واضغط «لصق النتيجة وفحصها وحفظها».</div>
+      <div class="challenge-ai-hint"><b>بدون تغيير النشر:</b> تعمل هذه الطريقة مع رابط GitHub Pages الحالي، ولا تحتاج إلى خادم أو مفتاح API. يلزم فقط تسجيل الدخول إلى ChatGPT.</div>
+      <div class="challenge-ai-sources"><b>مراجع رياضية موثوقة:</b> <a href="https://theifab.com/laws/latest/" target="_blank" rel="noopener noreferrer">IFAB</a> · <a href="https://about.fiba.basketball/en/services/resource-hub/downloads" target="_blank" rel="noopener noreferrer">FIBA</a> · <a href="https://worldathletics.org/about-iaaf/documents/technical-information" target="_blank" rel="noopener noreferrer">World Athletics</a></div>
+      <textarea id="challengeAIPrompt" rows="5" readonly hidden aria-hidden="true"></textarea>
+      <div id="challengeAIPreviewSummary" class="challenge-ai-preview" aria-live="polite">اختر المستوى والعدد، ثم اضغط «ابدأ توليد الأسئلة في ChatGPT».</div>
+      <div id="challengeAIImportArea" class="challenge-ai-import-area" hidden>
+        <div class="challenge-ai-hint"><b>بعد نسخ إجابة ChatGPT:</b> اضغط الزر الأزرق للصقها تلقائياً من الحافظة. أو الصق النتيجة في المربع ثم اضغط فحص وحفظ.</div>
+        <textarea id="challengeAIBulkJson" rows="6" placeholder="الصق هنا JSON الناتج من ChatGPT إذا لم يعمل اللصق التلقائي..."></textarea>
+        <div class="challenge-ai-actions"><button type="button" id="challengeAIBuildPrompt">📋 نسخ الطلب يدوياً</button><button type="button" id="challengeAIPasteClipboardBtn">📥 لصق النتيجة وفحصها وحفظها</button><button type="button" id="challengeAIImportApproveBtn">فحص وحفظ النص الموجود</button></div>
+      </div>
     </div>
     <div class="challenge-admin-grid">
       <div class="challenge-admin-box">
@@ -9430,6 +9435,7 @@ window.__manarFirebaseDeleteTournament=async function(tid){
   }finally{applyingRemote=false}
 };
 window.__manarFirebaseCanWrite=()=>canWrite();
+window.__manarGetChallengeGeneratorToken=async()=>{if(!canWrite()||!auth?.currentUser?.email)return '';return await auth.currentUser.getIdToken();};
 /* تستخدم عمليات التصفير واجهة Firebase REST مباشرةً بدل دوال SDK التي تُصدر
    e_checkNotDeleted is not a function في بعض بيئات النشر/التخزين المؤقت. */
 async function resetRestRequest(key, method, value){
@@ -22820,7 +22826,7 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
 .challenge-ai-bank-box{margin:0 0 15px;padding:16px;border:1px solid #cde5f6;border-radius:17px;background:linear-gradient(145deg,#f1fbff,#f8f5ff 58%,#fffaf0);box-shadow:0 8px 22px rgba(38,91,140,.07)}
 .challenge-ai-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.challenge-ai-title-row h3{margin:0 0 5px;color:#174c78;font-size:17px}.challenge-ai-title-row p{margin:0;color:#63768a;font-size:12px;line-height:1.7}.challenge-ai-target{background:#fff0bd;color:#805d0b;border:1px solid #f0d779;border-radius:20px;padding:6px 11px;font-size:11px;font-weight:900;white-space:nowrap}
 .challenge-ai-progress-wrap{margin:14px 0 10px}.challenge-ai-progress-label{display:flex;justify-content:space-between;gap:8px;color:#244b6b;font-size:12px;margin-bottom:7px}.challenge-ai-progress{height:12px;background:#e4edf5;border-radius:20px;overflow:hidden}.challenge-ai-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#17b890,#3d8ee8,#8b63e6);border-radius:20px;transition:width .25s}
-.challenge-ai-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.challenge-ai-levels>div{padding:10px;background:#fff;border:1px solid #e0eaf2;border-radius:12px;display:grid;gap:4px}.challenge-ai-levels span{font-size:11px;color:#63768a;font-weight:800}.challenge-ai-levels strong{font-size:14px;color:#174c78}.challenge-ai-levels small{font-size:10px;color:#78899a}.challenge-ai-controls{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:9px;margin:12px 0}.challenge-ai-controls label,.challenge-ai-label{display:block;font-size:11px;font-weight:900;color:#385b79;margin:0 0 6px}.challenge-ai-controls select,.challenge-ai-bank-box textarea{width:100%;border:1px solid #d5e2ee;border-radius:10px;padding:10px;background:#fff;color:#263b50;min-height:40px;font:inherit;font-size:12px}.challenge-ai-primary{border:0;border-radius:10px;padding:11px 14px;background:linear-gradient(110deg,#087eaa,#6555c9);color:#fff;font-weight:900;cursor:pointer;min-height:40px}.challenge-ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.challenge-ai-actions button,.challenge-ai-actions a{border:1px solid #cbddec;background:#fff;color:#245476;border-radius:9px;padding:8px 11px;text-decoration:none;font-size:11px;font-weight:900;cursor:pointer}.challenge-ai-actions button:disabled{opacity:.45;cursor:not-allowed}.challenge-ai-hint{background:#eaf6ff;border-right:3px solid #3197d0;color:#4b6a82;padding:9px 11px;border-radius:9px;font-size:11px;line-height:1.8;margin:9px 0}.challenge-ai-sources{font-size:10px;color:#73869a;line-height:1.8;margin:8px 0 12px}.challenge-ai-sources a{color:#176a9b;font-weight:800}.challenge-ai-preview{margin-top:10px;padding:10px;border-radius:10px;background:#fff;border:1px solid #dce7f0;color:#5c7185;font-size:11px;line-height:1.8;white-space:pre-wrap}.challenge-ai-preview strong{color:#175b84}.challenge-ai-bank-box button:focus,.challenge-ai-bank-box a:focus,.challenge-ai-bank-box select:focus,.challenge-ai-bank-box textarea:focus{outline:2px solid #8bc9ee;outline-offset:1px}
+.challenge-ai-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.challenge-ai-levels>div{padding:10px;background:#fff;border:1px solid #e0eaf2;border-radius:12px;display:grid;gap:4px}.challenge-ai-levels span{font-size:11px;color:#63768a;font-weight:800}.challenge-ai-levels strong{font-size:14px;color:#174c78}.challenge-ai-levels small{font-size:10px;color:#78899a}.challenge-ai-controls{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:9px;margin:12px 0}.challenge-ai-controls label,.challenge-ai-label{display:block;font-size:11px;font-weight:900;color:#385b79;margin:0 0 6px}.challenge-ai-controls select,.challenge-ai-bank-box textarea{width:100%;border:1px solid #d5e2ee;border-radius:10px;padding:10px;background:#fff;color:#263b50;min-height:40px;font:inherit;font-size:12px}.challenge-ai-primary{border:0;border-radius:10px;padding:11px 14px;background:linear-gradient(110deg,#087eaa,#6555c9);color:#fff;font-weight:900;cursor:pointer;min-height:40px}.challenge-ai-primary:disabled{opacity:.6;cursor:wait}.challenge-ai-controls{grid-template-columns:1fr 1fr minmax(220px,auto)}.challenge-ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.challenge-ai-actions button,.challenge-ai-actions a{border:1px solid #cbddec;background:#fff;color:#245476;border-radius:9px;padding:8px 11px;text-decoration:none;font-size:11px;font-weight:900;cursor:pointer}.challenge-ai-actions button:disabled{opacity:.45;cursor:not-allowed}.challenge-ai-hint{background:#eaf6ff;border-right:3px solid #3197d0;color:#4b6a82;padding:9px 11px;border-radius:9px;font-size:11px;line-height:1.8;margin:9px 0}.challenge-ai-sources{font-size:10px;color:#73869a;line-height:1.8;margin:8px 0 12px}.challenge-ai-sources a{color:#176a9b;font-weight:800}.challenge-ai-preview{margin-top:10px;padding:10px;border-radius:10px;background:#fff;border:1px solid #dce7f0;color:#5c7185;font-size:11px;line-height:1.8;white-space:pre-wrap}.challenge-ai-preview strong{color:#175b84}.challenge-ai-import-area{margin-top:10px;padding:10px;border:1px dashed #9bc7e2;border-radius:12px;background:rgba(255,255,255,.75)}.challenge-ai-import-area textarea{display:block;min-height:120px;resize:vertical;margin:8px 0}.challenge-ai-import-area #challengeAIPasteClipboardBtn{background:linear-gradient(110deg,#087eaa,#6555c9);color:#fff;border-color:transparent}.challenge-ai-bank-box button:focus,.challenge-ai-bank-box a:focus,.challenge-ai-bank-box select:focus,.challenge-ai-bank-box textarea:focus{outline:2px solid #8bc9ee;outline-offset:1px}
 @media(max-width:600px){.challenge-ai-levels{grid-template-columns:1fr}.challenge-ai-controls{grid-template-columns:1fr 1fr}.challenge-ai-primary{grid-column:1/-1}.challenge-ai-bank-box{padding:12px}.challenge-ai-title-row h3{font-size:15px}}
 </style>
 
@@ -23146,7 +23152,7 @@ function begin(){
  if(!prepareChallengeRound())return alert('تعذر تجهيز أسئلة السباق. تحقق من بنك الأسئلة ثم حاول مجدداً.');
  selectedAnswer=null;hiddenAnswerIndexes=new Set();usedLifelines={switch:false,fifty:false,consultant:false};
  $('challengeWelcome').hidden=true;$('challengeResult').hidden=true;$('challengeGame').hidden=false;
- $('challengeConsultantPanel').hidden=true;
+ $('challengeConsultantPanel').hidden=true;$('challengeManualRestart').hidden=true;
  stopChallengeFeedbackTones();updateChallengeProgress();showQuestion();
 }
 function restartChallengeRace(){
@@ -23158,7 +23164,7 @@ function restartChallengeRace(){
   return;
  }
  selectedAnswer=null;hiddenAnswerIndexes=new Set();usedLifelines={switch:false,fifty:false,consultant:false};
- $('challengeConsultantPanel').hidden=true;
+ $('challengeConsultantPanel').hidden=true;$('challengeManualRestart').hidden=true;
  $('challengeFeedback').textContent='';
  updateChallengeProgress();showQuestion();
 }
@@ -23177,7 +23183,8 @@ function showQuestion(){
  $('challengeQuestionText').textContent=q.question;
  $('challengeFeedback').textContent='';$('challengeFeedback').style.color='';
  $('challengeSelectionHint').textContent='اختر إجابتك أولاً، ثم اضغط «تأكيد الإجابة» قبل انتهاء الوقت';
- $('challengeConsultantPanel').hidden=true;
+ $('challengeConsultantPanel').hidden=true;$('challengeManualRestart').hidden=true;
+ const confirmButton=$('challengeConfirmAnswer');if(confirmButton)confirmButton.hidden=false;
  const letters=['أ','ب','ج','د'];
  $('challengeOptions').innerHTML=q.options.map((o,i)=>`<button type="button" class="challenge-option" data-challenge-answer="${i}"><span class="opt-letter">${letters[i]}</span><span>${esc(o)}</span></button>`).join('');
  updateChallengeProgress();updateLifelineButtons();playMusic();startTimer();
@@ -23197,18 +23204,23 @@ function finishAnswer(choice,timedOut){
   score+=earned;correctCount++;stageCorrect[q.difficulty]=(stageCorrect[q.difficulty]||0)+1;
   $('challengeFeedback').textContent=timedOut?'⏱️ انتهى الوقت وتم اعتماد اختيارك تلقائياً! +'+earned+' نقطة':'✨ إجابة صحيحة! +'+earned+' نقطة';$('challengeFeedback').style.color='#078b57';
  }else if(unanswered){
-  $('challengeFeedback').textContent='⏰ انتهى الوقت دون اختيار إجابة — سيُعاد السباق من البداية';$('challengeFeedback').style.color='#c92a2a';
+  $('challengeFeedback').textContent='⏰ انتهى الوقت دون اختيار إجابة. انتهت المحاولة؛ لن يبدأ تحدٍّ جديد تلقائياً.';$('challengeFeedback').style.color='#c92a2a';
  }else{
-  $('challengeFeedback').textContent=timedOut?'⏰ انتهى الوقت وتم اعتماد اختيارك تلقائياً، لكنه غير صحيح — سيبدأ السباق من البداية':'❌ إجابة غير صحيحة — سيبدأ السباق من البداية';$('challengeFeedback').style.color='#c92a2a';
+  $('challengeFeedback').textContent=timedOut?'⏰ انتهى الوقت وكانت الإجابة المختارة غير صحيحة. لن يبدأ تحدٍّ جديد تلقائياً.':'❌ إجابة غير صحيحة. انتهت المحاولة ولن يبدأ تحدٍّ جديد تلقائياً.';$('challengeFeedback').style.color='#c92a2a';
  }
  if(unanswered&&timedOut)playChallengeTimeoutTone();
  else playChallengeResultTone(isCorrect);
- $('challengeSelectionHint').textContent=isCorrect?(timedOut?'تم اعتماد الخيار الذي حددته تلقائياً عند انتهاء الوقت.':'تم اعتماد الإجابة الصحيحة. تابع إلى السؤال التالي.'):'لم تُحتسب نقاط هذا السؤال.';
+ $('challengeSelectionHint').textContent=isCorrect?(timedOut?'تم اعتماد الخيار الذي حددته عند انتهاء الوقت.':'إجابة صحيحة! سيتم عرض السؤال التالي تلقائياً.'):'انتهت المحاولة. اضغط «إعادة التحدي من البداية» عندما تكون مستعداً.';
  $('challengeScore').textContent='النقاط: '+score+' / 100';
  $('challengeConsultantPanel').hidden=true;updateChallengeProgress();updateLifelineButtons();
  if(!isCorrect){
-  // عند الخطأ أو انتهاء الوقت بلا تأكيد: صفّر النتيجة والمرحلة وشريط التقدم ثم أعد السباق من السؤال الأول.
-  setTimeout(restartChallengeRace,unanswered?1800:2300);
+  const manualPanel=$('challengeManualRestart');
+  if(manualPanel){
+   $('challengeManualRestartMessage').textContent=unanswered
+    ?'انتهى الوقت دون اختيار إجابة. يمكنك إعادة التحدي يدوياً عندما تكون مستعداً.'
+    :(timedOut?'انتهى الوقت وكانت الإجابة المختارة غير صحيحة. يمكنك إعادة التحدي يدوياً.':'الإجابة غير صحيحة. يمكنك إعادة التحدي يدوياً عندما تكون مستعداً.');
+   manualPanel.hidden=false;
+  }
  }else{
   setTimeout(()=>{roundIndex++;if(roundIndex<round.length)showQuestion();else finishRound()},2300);
  }
@@ -23217,6 +23229,7 @@ function resetChallengeHome(){
  stopTimer();stopMusic();stopChallengeFeedbackTones();
  round=[];roundIndex=0;score=0;correctCount=0;stageCorrect={'سهل':0,'متوسط':0,'صعب':0};
  selectedAnswer=null;hiddenAnswerIndexes=new Set();usedLifelines={switch:false,fifty:false,consultant:false};
+ if($('challengeManualRestart'))$('challengeManualRestart').hidden=true;
  updateChallengeProgress();
 }
 function finishRound(){
@@ -23277,11 +23290,28 @@ function buildAIQuestionPrompt(){
  const total=Object.values(distribution).reduce((a,b)=>a+b,0);
  if(!total)return alert('اكتمل العدد المستهدف لهذا المستوى. اختر مستوى آخر أو التوزيع التلقائي.');
  const levels=Object.keys(distribution).filter(k=>distribution[k]>0).map(k=>`${k}: ${distribution[k]} سؤال`).join('، ');
- const sample=questions().slice(-45).map(q=>q.question).filter(Boolean);
+ const sample=questions().slice(-12).map(q=>q.question).filter(Boolean);
  const prompt=`أنت محرر أسئلة محترف لمسابقة رياضية عربية. أنشئ بالضبط ${total} سؤالاً جديداً باللغة العربية، موزعة كالآتي: ${levels}.\n\nالشروط الإلزامية:\n1) جميع الأسئلة رياضية حصراً ومتنوعة بين كرة القدم، كرة السلة، الكرة الطائرة، كرة اليد، التنس، ألعاب القوى، السباحة، الجمباز، الملاكمة، المصارعة، الدراجات، الريشة الطائرة، تنس الطاولة، الكريكيت، الرياضات الأولمبية والتاريخ الرياضي.\n2) أربعة خيارات فقط لكل سؤال، وكل خيار مختلف بوضوح عن الآخر. يجب أن تكون إجابة واحدة صحيحة فقط.\n3) answer رقم صحيح من 0 إلى 3 ويحدد موضع الإجابة الصحيحة داخل options. لا تكتب حرفاً أو نصاً مكان الرقم.\n4) difficulty يجب أن تكون إحدى القيم العربية التالية حرفياً: سهل أو متوسط أو صعب، والتزم بالتوزيع المحدد أعلاه.\n5) اكتب أسئلة واضحة ومباشرة، بلا تكرار ولا إعادة صياغة للسؤال نفسه، وتجنب الغموض والخلافات الرياضية. نوّع المعلومات ولا تجعل معظم الأسئلة عن كرة القدم.\n6) اعتمد على معلومات رياضية موثوقة، وخاصة القواعد المنشورة من الجهات الرسمية: IFAB لكرة القدم (https://theifab.com/laws/latest/)، وFIBA لكرة السلة (https://about.fiba.basketball/en/services/resource-hub/downloads)، وWorld Athletics لألعاب القوى (https://worldathletics.org/about-iaaf/documents/technical-information). تجنب الأرقام القياسية والبطولات الحالية أو المعلومات المتغيرة ما لم تكن متحققاً منها ومؤرخة.\n7) أخرج JSON صالحاً فقط دون Markdown أو مقدمة أو تعليق، على شكل مصفوفة من الكائنات، وكل كائن بهذه البنية: {"question":"نص السؤال؟","options":["الخيار الأول","الخيار الثاني","الخيار الثالث","الخيار الرابع"],"answer":0,"difficulty":"سهل","reference":"اسم المرجع أو رابطه"}.\n8) لا تخمّن الإجابات. عند الشك استبدل السؤال بسؤال رياضي آخر موثوق.\n\nنماذج أسئلة موجودة حالياً في البنك؛ تجنب تكرارها أو طرح سؤال شديد الشبه بها:\n${sample.join('\n')}`;
  $('challengeAIPrompt').value=prompt;
  $('challengeAIPrompt').dataset.requested=String(total);
  const info=$('challengeAIPreviewSummary');if(info)info.textContent=`تم إعداد طلب لتوليد ${total} سؤالاً (${levels}). انسخ الطلب إلى أداة الذكاء الاصطناعي، ثم الصق JSON الناتج في مربع الاستيراد.`;
+}
+async function prepareAndCopyAIQuestionPrompt(){
+ if(!canManage())return;
+ buildAIQuestionPrompt();
+ const field=$('challengeAIPrompt');
+ if(!field||!field.value)return;
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(field.value);
+  else{const temp=document.createElement('textarea');temp.value=field.value;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();document.execCommand('copy');temp.remove();}
+  const info=$('challengeAIPreviewSummary');if(info)info.textContent='تم نسخ طلب التوليد. افتح ChatGPT أو Gemini والصقه هناك، ثم انسخ الأسئلة الناتجة والصقها في المربع أدناه.';
+  const b=$('challengeAIBuildPrompt');if(b){b.textContent='✓ تم نسخ الطلب';setTimeout(()=>{if($('challengeAIBuildPrompt'))$('challengeAIBuildPrompt').textContent='✨ نسخ طلب الأسئلة'},1800)}
+ }catch(e){field.hidden=false;field.focus();field.select();alert('تعذر النسخ التلقائي. تم إظهار الطلب؛ انسخه يدوياً.');}
+}
+function validateAndSaveAIBatch(){
+ if(!canManage())return;
+ previewAIQuestions();
+ if(pendingAIQuestions.length)approveAIQuestions();
 }
 async function copyAIQuestionPrompt(){
  if(!canManage())return;
@@ -23313,9 +23343,9 @@ function previewAIQuestions(){
  box.innerHTML=`<strong>نتيجة الفحص:</strong> ${list.length} سؤال مستلم · <b>${accepted.length}</b> صالح وجديد · ${duplicates} مكرر تم استبعاده · ${invalid} غير صالح.<br>${errors.length?errors.map(esc).join('<br>')+'<br>':''}${accepted.length?'معاينة أول ثلاثة أسئلة:<br>'+accepted.slice(0,3).map((q,i)=>`${i+1}) ${esc(q.question)} <small>(${esc(q.difficulty)})</small>`).join('<br>'):'لا توجد أسئلة جديدة صالحة للإضافة.'}`;
  approve.disabled=!accepted.length;
 }
-function approveAIQuestions(){
+function approveAIQuestions(skipConfirmation=false){
  if(!canManage()||!pendingAIQuestions.length)return;
- if(!confirm(`سيتم إضافة ${pendingAIQuestions.length} سؤالاً جديداً إلى بنك التحدي الرياضي. هل تريد المتابعة؟`))return;
+ if(!skipConfirmation&&!confirm(`سيتم إضافة ${pendingAIQuestions.length} سؤالاً جديداً إلى بنك التحدي الرياضي. هل تريد المتابعة؟`))return;
  const d=dbRef();if(!d)return alert('قاعدة البيانات غير جاهزة.');
  const now=new Date().toISOString();const items=pendingAIQuestions.map((q,i)=>({id:'ai_'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,7),question:q.question,options:q.options,answer:q.answer,difficulty:q.difficulty,createdAt:now,source:'ai-generated',aiGeneratedAt:now,reference:q.reference}));
  const start=d.challengeQuestions.length;d.challengeQuestions.push(...items);
@@ -23324,6 +23354,62 @@ function approveAIQuestions(){
  pendingAIQuestions=[];$('challengeAIBulkJson').value='';$('challengeAIApproveBtn').disabled=true;$('challengeAIPreviewSummary').textContent=`تم حفظ ${items.length} سؤالاً جديداً بنجاح. سيتم تحديث عداد البنك ونسب الوصول إلى 5,000 سؤال.`;
  updateStats();
 }
+function calculateAIGenerationDistribution(){
+ const choice=$('challengeAIDifficulty')?.value||'auto',batch=Math.max(1,Math.min(50,Number($('challengeAIBatchSize')?.value)||20)),counts=getAIBankCounts();
+ const remaining={};Object.keys(AI_BANK_TARGETS).forEach(k=>remaining[k]=Math.max(0,AI_BANK_TARGETS[k]-counts[k]));
+ const distribution={'سهل':0,'متوسط':0,'صعب':0};
+ if(choice==='auto'){
+  const keys=Object.keys(remaining),sumRemaining=keys.reduce((n,k)=>n+remaining[k],0),planned=Math.min(batch,sumRemaining);
+  if(sumRemaining>0&&planned>0){
+   const shares={};let allocated=0;
+   keys.forEach(k=>{const exact=planned*remaining[k]/sumRemaining;distribution[k]=Math.min(remaining[k],Math.floor(exact));shares[k]=exact-Math.floor(exact);allocated+=distribution[k];});
+   const order=keys.slice().sort((a,b)=>shares[b]-shares[a]||remaining[b]-remaining[a]);
+   let left=planned-allocated;while(left>0){let progressed=false;for(const k of order){if(distribution[k]<remaining[k]){distribution[k]++;left--;progressed=true;if(!left)break;}}if(!progressed)break;}
+  }
+ }else if(Object.prototype.hasOwnProperty.call(remaining,choice)){distribution[choice]=Math.min(batch,remaining[choice]||0);}
+ return distribution;
+}
+async function generateAndSaveAIQuestions(){
+ if(!canManage())return alert('هذه الخاصية متاحة للمدير والمخولين فقط.');
+ const button=$('challengeAIAutoGenerateBtn'),summary=$('challengeAIPreviewSummary');
+ if(button?.disabled)return;
+ const distribution=calculateAIGenerationDistribution(),total=Object.values(distribution).reduce((a,b)=>a+b,0);
+ if(!total)return alert('اكتمل العدد المستهدف للمستوى المختار. اختر مستوى آخر أو «تلقائي حسب النقص».');
+ buildAIQuestionPrompt();
+ const prompt=String($('challengeAIPrompt')?.value||'').trim();
+ if(!prompt)return;
+ const importArea=$('challengeAIImportArea');if(importArea)importArea.hidden=false;
+ const resultBox=$('challengeAIBulkJson');if(resultBox)resultBox.value='';
+ const chatUrl='https://chatgpt.com/?q='+encodeURIComponent(prompt);
+ let chatOpened=false;
+ try{const chatTab=window.open(chatUrl,'_blank');chatOpened=!!chatTab;if(chatTab)chatTab.opener=null;}catch(e){chatOpened=false;}
+ let copied=false;
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(prompt);copied=true;}}catch(e){copied=false;}
+ if(button)button.textContent='✨ افتح ChatGPT مرة أخرى';
+ if(summary){summary.textContent=chatOpened
+  ? `✅ تم فتح ChatGPT بطلب توليد ${total} سؤالاً. انتظر ظهور النتيجة هناك، ثم انسخ JSON كاملاً وارجع إلى هذه الصفحة واضغط «لصق النتيجة وفحصها وحفظها».${copied?' تم أيضاً نسخ الطلب احتياطياً.':''}`
+  : `لم يتمكن المتصفح من فتح نافذة جديدة. ${copied?'تم نسخ الطلب؛ افتح ChatGPT من الرابط https://chatgpt.com والصقه هناك.':'افتح ChatGPT من الرابط https://chatgpt.com، ثم حاول مرة أخرى.'}`;}
+}
+async function pasteAndSaveAIQuestionsFromClipboard(){
+ if(!canManage())return alert('هذه الخاصية متاحة للمدير والمخولين فقط.');
+ const field=$('challengeAIBulkJson'),summary=$('challengeAIPreviewSummary');if(!field)return;
+ try{
+  if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('clipboard-unavailable');
+  const copied=await navigator.clipboard.readText();
+  if(!String(copied||'').trim())throw new Error('clipboard-empty');
+  field.value=copied;
+ }catch(e){
+  field.focus();
+  if(summary)summary.textContent='لم يسمح المتصفح بقراءة الحافظة. الصق نتيجة ChatGPT يدوياً في المربع الظاهر، ثم اضغط «فحص وحفظ النص الموجود». ';
+  return;
+ }
+ previewAIQuestions();
+ const count=pendingAIQuestions.length;
+ if(!count){if(summary)summary.textContent+=' لم يتم حفظ أي شيء؛ تأكد من نسخ JSON كاملاً دون نص إضافي.';return;}
+ if(!confirm(`تم العثور على ${count} سؤالاً صالحاً وجديداً. هل تريد إضافتها الآن إلى بنك التحدي؟`))return;
+ approveAIQuestions(true);
+}
+
 function deleteQuestion(id){
  if(!canManage())return;const d=dbRef(),q=arr(d.challengeQuestions).find(x=>String(x.id)===String(id));if(!q)return;
  if(!confirm('هل تريد حذف هذا السؤال من بنك التحدي؟'))return;
@@ -23348,14 +23434,18 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('challengeStartBtn')?.addEventListener('click',begin);
  $('challengeAddQuestion')?.addEventListener('click',addQuestion);
  $('challengeImportBtn')?.addEventListener('click',importQuestions);
- $('challengeAIBuildPrompt')?.addEventListener('click',buildAIQuestionPrompt);
+ $('challengeAIAutoGenerateBtn')?.addEventListener('click',generateAndSaveAIQuestions);
+ $('challengeAIPasteClipboardBtn')?.addEventListener('click',pasteAndSaveAIQuestionsFromClipboard);
+ $('challengeAIBuildPrompt')?.addEventListener('click',prepareAndCopyAIQuestionPrompt);
  $('challengeAICopyPrompt')?.addEventListener('click',copyAIQuestionPrompt);
  $('challengeAIPreviewBtn')?.addEventListener('click',previewAIQuestions);
  $('challengeAIApproveBtn')?.addEventListener('click',approveAIQuestions);
+ $('challengeAIImportApproveBtn')?.addEventListener('click',validateAndSaveAIBatch);
  $('challengeMusicEnabled')?.addEventListener('change',saveMusicSettings);
  $('challengeMusicVolume')?.addEventListener('change',saveMusicSettings);
  $('challengeOptions')?.addEventListener('click',e=>{const b=e.target.closest('[data-challenge-answer]');if(b&&!b.hidden)selectAnswer(Number(b.dataset.challengeAnswer))});
  $('challengeConfirmAnswer')?.addEventListener('click',confirmSelectedAnswer);
+ $('challengeManualRestartBtn')?.addEventListener('click',restartChallengeRace);
  $('challengeLifelines')?.addEventListener('click',e=>{const b=e.target.closest('[data-lifeline]');if(!b)return;const key=b.dataset.lifeline;if(key==='switch')useSwitchQuestion();if(key==='fifty')useFiftyFifty();if(key==='consultant')useConsultant()});
  $('challengeCloseConsultant')?.addEventListener('click',closeChallengeConsultant);
  $('challengeConsultantRetry')?.addEventListener('click',retryChallengeConsultant);
@@ -23400,6 +23490,10 @@ window.refreshSportsChallenge=refresh;
 #challengeSection .challenge-option.correct-flash{animation:challengeCorrectPulse .55s ease-in-out 3}
 #challengeSection .challenge-option.wrong{background:linear-gradient(110deg,#ffe1e5,#ff8b9a)!important;border-color:#dc3047!important;color:#85182b!important;box-shadow:0 0 0 3px #e5455b25,0 4px 0 #bd273b!important}
 #challengeSection .challenge-option[hidden]{display:none!important}
+#challengeSection .challenge-manual-restart{margin:14px 0 4px;padding:16px;border:2px solid #f0a2ac;border-radius:16px;background:linear-gradient(120deg,#fff0f1,#fff8e8);text-align:center;box-shadow:0 7px 18px #d84b5b16}
+#challengeSection .challenge-manual-restart p{margin:0 0 12px;color:#8d2636;font-size:14px;font-weight:900;line-height:1.7}
+#challengeSection .challenge-manual-restart button{border:0;border-radius:12px;padding:12px 20px;background:linear-gradient(100deg,#2459c8,#7154d8);color:#fff;font-weight:1000;box-shadow:0 5px 0 #293e9d}
+#challengeSection .challenge-manual-restart[hidden]{display:none!important}
 @keyframes challengeCorrectPulse{0%,100%{filter:brightness(1);transform:scale(1)}50%{filter:brightness(1.18);transform:scale(1.018);box-shadow:0 0 0 6px #12c77a35,0 0 22px #12c77a75}}
 #challengeSection .challenge-answer-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 8px;padding:11px 13px;border:1px solid #d4ddff;border-radius:14px;background:linear-gradient(90deg,#f1f6ff,#fff8e6)}
 #challengeSection #challengeSelectionHint{font-size:12px;color:#56688d;font-weight:800;line-height:1.6}
