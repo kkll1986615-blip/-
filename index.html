@@ -1662,6 +1662,32 @@ body.viewer #challengeSection .challenge-scoring-method{display:none!important}
 }
 
 </style>
+
+<style id="sports-challenge-exclusive-screen-20261209">
+/* عرض التحدي الرياضي وحده عند فتحه، مع إبقاء بقية المنصة كما هي خارج هذا الوضع */
+body.challenge-focus-mode > header,
+body.challenge-focus-mode > #clockDateBox,
+body.challenge-focus-mode > #homeNewsTicker,
+body.challenge-focus-mode > #nav,
+body.challenge-focus-mode > #manarUpdateWidget,
+body.challenge-focus-mode > #firebaseSyncFab {
+  display: none !important;
+}
+body.challenge-focus-mode > main {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 8px !important;
+}
+body.challenge-focus-mode .page:not(#challengeSection) {
+  display: none !important;
+}
+body.challenge-focus-mode > main > #challengeSection {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+</style>
 </head><body>
 <div id="pdfGenerationProgress" aria-live="polite"><div class="pdf-progress-box"><div class="pdf-progress-icon">PDF</div><div class="pdf-progress-title">جاري تجهيز ملف PDF</div><div class="pdf-progress-text" id="pdfProgressText">يتم تجهيز الأرشيف، يرجى الانتظار...</div><div class="pdf-progress-track"><div class="pdf-progress-fill" id="pdfProgressFill"></div></div><div class="pdf-progress-percent" id="pdfProgressPercent">0%</div><div class="pdf-progress-note">لا تغلق الصفحة حتى يكتمل التحميل</div></div></div>
 
@@ -2557,7 +2583,7 @@ function logoHtml(id,sm=false){let l=teamLogo(id);return l?`<img loading="lazy" 
 
 function updateHomeNewsTicker(page){const t=document.getElementById('homeNewsTicker');if(t)t.style.display=page==='home'?'':'none';}
 function normalizePageId(page){const aliases={contactUs:'contactSection',news:'mediaSection',media:'mediaSection',matchSheets:'matchSheetsSection',cards:'matchSheetsSection'};return aliases[page]||page;}
-function activatePage(page,sourceButton){page=normalizePageId(page);if((['settings','backup'].includes(page)&&!hasPermission(page))||(page==='auditLog'&&!hasPermission('audit'))){openLogin();return false}const target=document.getElementById(page);if(!target){console.warn('صفحة غير موجودة:',page);return false}if(page!=='challengeSection'){const challengePage=document.getElementById('challengeSection');if(challengePage){challengePage.style.removeProperty('display');challengePage.style.removeProperty('visibility');challengePage.style.removeProperty('opacity');}}document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));target.classList.add('active');if(page==='auditLog')target.style.display='block';updateHomeNewsTicker(page);document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));if(sourceButton)sourceButton.classList.add('active');else{const b=document.querySelector('#nav button[data-page=\"'+page+'\"]');if(b)b.classList.add('active')}window.scrollTo(0,0);if(page==='challengeSection'){target.style.setProperty('display','block','important');target.style.setProperty('visibility','visible','important');target.style.setProperty('opacity','1','important');try{if(typeof window.refreshSportsChallenge==='function')window.refreshSportsChallenge();}catch(challengeError){console.error('تعذر تحديث واجهة التحدي الرياضي:',challengeError);}}else{if(typeof renderAll==='function')renderAll();}if(page==='matchSheetsSection'&&typeof refreshMatchSheets==='function')refreshMatchSheets();if(page==='stats'&&typeof renderStats==='function')renderStats();if(page==='referees'&&typeof renderManarReferees==='function')renderManarReferees();if(page==='auditLog')setTimeout(()=>{setupAuditFilters();renderAuditLog()},0);if(page==='predictionsSection'){setTimeout(()=>{try{if(typeof window.refreshPredictionSection==='function')window.refreshPredictionSection();}catch(e){console.warn('prediction refresh',e)}},0)}return true}
+function activatePage(page,sourceButton){page=normalizePageId(page);if((['settings','backup'].includes(page)&&!hasPermission(page))||(page==='auditLog'&&!hasPermission('audit'))){openLogin();return false}const target=document.getElementById(page);if(!target){console.warn('صفحة غير موجودة:',page);return false}if(page!=='challengeSection'){const challengePage=document.getElementById('challengeSection');if(challengePage){challengePage.style.removeProperty('display');challengePage.style.removeProperty('visibility');challengePage.style.removeProperty('opacity');}}document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));target.classList.add('active');if(page==='auditLog')target.style.display='block';updateHomeNewsTicker(page);document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));if(sourceButton)sourceButton.classList.add('active');else{const b=document.querySelector('#nav button[data-page=\"'+page+'\"]');if(b)b.classList.add('active')}window.scrollTo(0,0);if(page==='challengeSection'){target.style.setProperty('display','block','important');target.style.setProperty('visibility','visible','important');target.style.setProperty('opacity','1','important');try{if(typeof window.openSportsChallengeDirect==='function')window.openSportsChallengeDirect();else if(typeof window.refreshSportsChallenge==='function')window.refreshSportsChallenge();}catch(challengeError){console.error('تعذر تحديث واجهة التحدي الرياضي:',challengeError);}}else{if(typeof renderAll==='function')renderAll();}if(page==='matchSheetsSection'&&typeof refreshMatchSheets==='function')refreshMatchSheets();if(page==='stats'&&typeof renderStats==='function')renderStats();if(page==='referees'&&typeof renderManarReferees==='function')renderManarReferees();if(page==='auditLog')setTimeout(()=>{setupAuditFilters();renderAuditLog()},0);if(page==='predictionsSection'){setTimeout(()=>{try{if(typeof window.refreshPredictionSection==='function')window.refreshPredictionSection();}catch(e){console.warn('prediction refresh',e)}},0)}return true}
 function goPage(page){return activatePage(page,null)}
 function openAuditLog(){
   try {
@@ -8876,6 +8902,8 @@ function playerPosition(player){return isGoalkeeperByNumber(player)?'حارس':'
       else if(page==='matchSheetsSection' && typeof refreshMatchSheets==='function') refreshMatchSheets();
       else if(page==='referees' && typeof renderManarReferees==='function') renderManarReferees();
       else if(page==='auditLog' && typeof renderAuditLog==='function') renderAuditLog();
+      else if(page==='challengeSection' && typeof window.openSportsChallengeDirect==='function') window.openSportsChallengeDirect();
+      else if(page==='challengeSection' && typeof window.refreshSportsChallenge==='function') window.refreshSportsChallenge();
     }catch(err){ console.error('Navigation render:',err); }
     return true;
   }
@@ -23742,11 +23770,12 @@ function showQuestion(){
  challengeQuestionStatus[roundIndex]='current';
  const q=round[roundIndex];
  const usedIds=arr(dbRef()?.challengeUsedQuestionIds);if(!usedIds.some(id=>String(id)===String(q.id))){usedIds.push(String(q.id));dbRef().challengeUsedQuestionIds=usedIds;if(typeof window.save==='function')window.save();}
- $('challengeQuestionNumber').textContent='';
+ $('challengeQuestionNumber').textContent=`السؤال ${roundIndex+1} من ${round.length}`;
  const stage=CHALLENGE_STAGES.find(x=>x.difficulty===q.difficulty)||CHALLENGE_STAGES[0];
  $('challengeStageBadge').textContent=stage.emoji+' '+stage.label;
  $('challengeScore').textContent='النقاط: '+score+' / 100';
- $('challengeQuestionText').textContent=q.question;
+ const displayQuestion=String(q.question||'').replace(/^\s*في\s+[^،,\n]{1,80}?\s+رقم\s*[0-9٠-٩]+\s*(?:[،,:؛-]\s*|\s+)/u,'').trim();
+ $('challengeQuestionText').textContent=displayQuestion||String(q.question||'');
  $('challengeFeedback').textContent='';$('challengeFeedback').style.color='';
  $('challengeSelectionHint').textContent='اختر إجابتك أولاً، ثم اضغط «تأكيد الإجابة» قبل انتهاء الوقت';
  $('challengeConsultantPanel').hidden=true;$('challengeManualRestart').hidden=false;if($('challengeManualRestartBtn'))$('challengeManualRestartBtn').disabled=true;
@@ -24186,11 +24215,8 @@ function saveConsultantEndpoint(){
 }
 function refresh(){if(!ensureData())return;updateStats()}
 function openChallenge(){
+ /* فتح واجهة التحدي وتحديث عدد الأسئلة فقط؛ يبدأ المتسابق الجولة بزر «ابدأ التحدي». */
  refresh();
- const game=$('challengeGame'),result=$('challengeResult');
- if(game&&!game.hidden)return;
- if(result&&!result.hidden)result.hidden=true;
- begin();
 }
 document.addEventListener('DOMContentLoaded',()=>{
  ensureData();refresh();
@@ -24229,7 +24255,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.addEventListener('click',e=>{if(e.target.closest('#nav button[data-page="challengeSection"]'))setTimeout(openChallenge,50)});
  window.addEventListener('storage',e=>{if(e.key==='manar_sports_v2')setTimeout(refresh,100)});
 });
-window.refreshSportsChallenge=refresh;
+window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChallenge;
 })();
 </script>
 <script id="sports-challenge-navigation-guard">
@@ -24469,6 +24495,51 @@ window.refreshSportsChallenge=refresh;
   #challengeSection .challenge-play-arena .challenge-progress-fill{transition:none!important}
 }
 </style>
+
+
+<style id="sports-challenge-exit-color-update">
+/* لون زر الخروج فقط داخل قسم التحدي الرياضي */
+#challengeSection .challenge-exit-program{
+  background:linear-gradient(135deg,#ff6b6b 0%,#ef4444 55%,#c81e3a 100%)!important;
+  color:#fff!important;
+  border:1px solid #ffe0e3!important;
+  box-shadow:0 5px 0 #a81732,0 9px 18px rgba(190,24,55,.25)!important;
+  text-shadow:0 1px 2px rgba(80,0,12,.22)!important;
+}
+#challengeSection .challenge-exit-program:hover{
+  filter:brightness(1.06)!important;
+  transform:translateY(-1px)!important;
+}
+#challengeSection .challenge-exit-program:active{
+  transform:translateY(2px)!important;
+  box-shadow:0 2px 0 #a81732,0 5px 10px rgba(190,24,55,.2)!important;
+}
+#challengeSection .challenge-exit-program:focus-visible{
+  outline:3px solid #ffcc66!important;
+  outline-offset:3px!important;
+}
+</style>
+
+
+<script id="sports-challenge-exclusive-screen-controller">
+(function () {
+  'use strict';
+  function syncChallengeExclusiveScreen() {
+    var challenge = document.getElementById('challengeSection');
+    if (!challenge || !document.body) return;
+    document.body.classList.toggle('challenge-focus-mode', challenge.classList.contains('active'));
+  }
+  syncChallengeExclusiveScreen();
+  if (typeof MutationObserver === 'function') {
+    var observer = new MutationObserver(syncChallengeExclusiveScreen);
+    document.querySelectorAll('.page').forEach(function (page) {
+      observer.observe(page, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+  document.addEventListener('DOMContentLoaded', syncChallengeExclusiveScreen, { once: true });
+  window.addEventListener('pageshow', syncChallengeExclusiveScreen);
+})();
+</script>
 
 </body>
 </html>
@@ -25540,19 +25611,7 @@ window.refreshSportsChallenge=refresh;
 }
 </style>
 
-<style id="challenge-show-question-without-sequence-20261209">
-/* المتسابق يرى نص السؤال فقط؛ لا نعرض رقم السؤال أو تسلسله من بنك الأسئلة */
-#challengeSection #challengeQuestionNumber,
-#challengeSection .challenge-question-label {
-  display:none!important;
-}
-#challengeSection .challenge-game-top{
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-}
-#challengeSection .challenge-question-segment{
-  cursor:default!important;
-}
-</style>
+
 </body></html>
 
 <style id="challenge-progress-ultra-compact-20261209">
