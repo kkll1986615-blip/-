@@ -23840,8 +23840,18 @@ async function prepareAndCopyAIQuestionPrompt(){
   const b=$('challengeAIBuildPrompt');if(b){b.textContent='✓ تم نسخ الطلب';setTimeout(()=>{if($('challengeAIBuildPrompt'))$('challengeAIBuildPrompt').textContent='✨ نسخ طلب الأسئلة'},1800)}
  }catch(e){field.hidden=false;field.focus();field.select();alert('تعذر النسخ التلقائي. تم إظهار الطلب؛ انسخه يدوياً.');}
 }
+function isLikelyGeminiAPIKeyText(value){
+ const text=String(value||'').trim();
+ return /^(?:AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_-]{20,})$/.test(text);
+}
 function validateAndSaveAIBatch(){
  if(!canManage())return;
+ const field=$('challengeAIBulkJson'),summary=$('challengeAIPreviewSummary');
+ if(field&&isLikelyGeminiAPIKeyText(field.value)){
+  if(summary)summary.textContent='⚠️ المربع يحتوي على مفتاح Gemini API وليس أسئلة. لم يتم حفظ أي شيء. اترك المفتاح في خانة ربط Gemini، وأعد توليد الأسئلة ثم افحص نص الأسئلة الناتج.';
+  field.value='';
+  return;
+ }
  previewAIQuestions();
  if(pendingAIQuestions.length)approveAIQuestions();
 }
@@ -24073,6 +24083,10 @@ async function pasteAndSaveAIQuestionsFromClipboard(){
   if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('clipboard-unavailable');
   const copied=await navigator.clipboard.readText();
   if(!String(copied||'').trim())throw new Error('clipboard-empty');
+  if(isLikelyGeminiAPIKeyText(copied)){
+   if(summary)summary.textContent='⚠️ الحافظة تحتوي على مفتاح Gemini API وليس ناتج الأسئلة. لم يتم لصق المفتاح أو حفظه. انسخ الأسئلة المولّدة بدلاً منه ثم أعد المحاولة.';
+   return;
+  }
   field.value=copied;
  }catch(e){
   field.focus();
