@@ -23742,7 +23742,7 @@ function showQuestion(){
  challengeQuestionStatus[roundIndex]='current';
  const q=round[roundIndex];
  const usedIds=arr(dbRef()?.challengeUsedQuestionIds);if(!usedIds.some(id=>String(id)===String(q.id))){usedIds.push(String(q.id));dbRef().challengeUsedQuestionIds=usedIds;if(typeof window.save==='function')window.save();}
- $('challengeQuestionNumber').textContent=`السؤال ${roundIndex+1} من ${round.length}`;
+ $('challengeQuestionNumber').textContent='';
  const stage=CHALLENGE_STAGES.find(x=>x.difficulty===q.difficulty)||CHALLENGE_STAGES[0];
  $('challengeStageBadge').textContent=stage.emoji+' '+stage.label;
  $('challengeScore').textContent='النقاط: '+score+' / 100';
@@ -24185,7 +24185,13 @@ function saveConsultantEndpoint(){
  alert(value?'تم حفظ رابط المستشار الذكي.':'تم مسح رابط المستشار الذكي.');
 }
 function refresh(){if(!ensureData())return;updateStats()}
-function openChallenge(){refresh()}
+function openChallenge(){
+ refresh();
+ const game=$('challengeGame'),result=$('challengeResult');
+ if(game&&!game.hidden)return;
+ if(result&&!result.hidden)result.hidden=true;
+ begin();
+}
 document.addEventListener('DOMContentLoaded',()=>{
  ensureData();refresh();
  $('challengeStartBtn')?.addEventListener('click',begin);
@@ -25531,6 +25537,20 @@ window.refreshSportsChallenge=refresh;
   #challengeSection .challenge-question-segments::before,
   #challengeSection .challenge-question-segment::before{right:18px}
   #challengeSection .challenge-question-segment::after{font-size:6px;width:15px}
+}
+</style>
+
+<style id="challenge-show-question-without-sequence-20261209">
+/* المتسابق يرى نص السؤال فقط؛ لا نعرض رقم السؤال أو تسلسله من بنك الأسئلة */
+#challengeSection #challengeQuestionNumber,
+#challengeSection .challenge-question-label {
+  display:none!important;
+}
+#challengeSection .challenge-game-top{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+}
+#challengeSection .challenge-question-segment{
+  cursor:default!important;
 }
 </style>
 </body></html>
