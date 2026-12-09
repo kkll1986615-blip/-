@@ -1813,8 +1813,11 @@ body.viewer #challengeSection .challenge-scoring-method{display:none!important}
         <label for="challengeMusicVolume">مستوى الصوت</label><input type="range" id="challengeMusicVolume" min="0" max="100" value="45">
         <p class="challenge-admin-hint">تعمل الموسيقى بعد ضغط المتسابق على «ابدأ التحدي»، وتتوقف عند الإجابة أو انتهاء الوقت.</p>
         <h3 class="challenge-import-title">📥 استيراد بنك أسئلة</h3><p class="challenge-admin-hint">يمكن استيراد ملف JSON يحتوي على مصفوفة أسئلة، وكل سؤال يتضمن question وoptions (أربعة خيارات) وanswer (من 0 إلى 3) وdifficulty.</p>
+        <p class="challenge-admin-hint">يمكنك لصق JSON أو اختيار ملف JSON لاستيراد مئات أو آلاف الأسئلة دفعة واحدة، دون حذف الأسئلة الموجودة.</p>
         <textarea id="challengeBulkJson" rows="3" placeholder='[{"question":"...","options":["...","...","...","..."],"answer":0,"difficulty":"سهل"}]'></textarea>
-        <button class="btn blue" type="button" id="challengeImportBtn">استيراد الأسئلة</button>
+        <input id="challengeBulkFile" type="file" accept=".json,application/json,text/json" hidden>
+        <div class="challenge-ai-actions"><button class="btn blue" type="button" id="challengeImportBtn">استيراد النص</button><button class="btn" type="button" id="challengeChooseImportFile">📁 اختيار ملف JSON</button></div>
+        <div id="challengeImportStatus" class="challenge-ai-preview" role="status" aria-live="polite">يدعم الاستيراد 1000 سؤال وأكثر في الدفعة الواحدة، مع تجاوز المكرر.</div>
       </div>
     </div>
     <div class="challenge-question-management"><h3>🗂️ الأسئلة المحفوظة</h3><div id="challengeQuestionAdminList"></div></div>
@@ -23784,18 +23787,50 @@ function addQuestion(){
  $('challengeNewQuestion').value='';[0,1,2,3].forEach(i=>$('challengeOpt'+i).value='');
  updateStats();alert('تم حفظ السؤال في بنك التحدي الرياضي.');
 }
-function importQuestions(){
- if(!canManage())return;
- let list;try{list=JSON.parse($('challengeBulkJson').value)}catch(e){return alert('صيغة JSON غير صحيحة.')}
- if(!Array.isArray(list)||!list.length)return alert('ضع مصفوفة أسئلة صحيحة للاستيراد.');
- const cleaned=[];
- for(const [i,q] of list.entries()){
-  if(!q||!String(q.question||'').trim()||!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>!String(x).trim())||![0,1,2,3].includes(Number(q.answer)))return alert('السؤال رقم '+(i+1)+' غير مكتمل. يجب أن يحتوي على أربعة خيارات وإجابة صحيحة من 0 إلى 3.');
-  cleaned.push({id:'import_'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,5),question:String(q.question).trim(),options:q.options.map(x=>String(x).trim()),answer:Number(q.answer),difficulty:['سهل','متوسط','صعب'].includes(q.difficulty)?q.difficulty:'سهل',createdAt:new Date().toISOString()});
+function importQuestions(sourceText){
+ if(!canManage())return alert('هذه الخاصية متاحة للمدير والمخولين فقط.');
+ const raw=typeof sourceText==='string'?sourceText:String($('challengeBulkJson')?.value||'');
+ let parsed;try{parsed=JSON.parse(raw)}catch(e){return alert('صيغة JSON غير صحيحة. تأكد من أن الملف بصيغة JSON سليمة.');}
+ const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.questions)?parsed.questions:null);
+ if(!list||!list.length)return alert('لم يتم العثور على مصفوفة أسئلة. استخدم مصفوفة مباشرة أو خاصية questions داخل الكائن.');
+ if(list.length>10000)return alert('الحد الأقصى للاستيراد في الدفعة الواحدة هو 10000 سؤال.');
+ const cleaned=[],errors=[];
+ for(let i=0;i<list.length;i++){
+  const q=list[i],question=String(q?.question??q?.text??'').trim(),opts=q?.options??q?.choices;
+  const answerRaw=q?.answer??q?.answerIndex??q?.correctAnswer;
+  const answer=Number(answerRaw);
+  const difficultyRaw=String(q?.difficulty??q?.level??'سهل').trim();
+  const difficulty=/^(متوسط|medium)$/i.test(difficultyRaw)?'متوسط':/^(صعب|hard)$/i.test(difficultyRaw)?'صعب':'سهل';
+  if(!question||!Array.isArray(opts)||opts.length!==4||opts.some(x=>!String(x??'').trim())||![0,1,2,3].includes(answer)){
+   if(errors.length<8)errors.push('السؤال '+(i+1)+' غير مكتمل (النص/أربعة خيارات/الإجابة من 0 إلى 3).');
+   continue;
+  }
+  const cleanOptions=opts.map(x=>String(x).trim());
+  if(new Set(cleanOptions.map(x=>x.toLocaleLowerCase('ar'))).size!==4){if(errors.length<8)errors.push('السؤال '+(i+1)+' يحتوي خيارات متكررة.');continue;}
+  cleaned.push({id:'import_'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,7),question,options:cleanOptions,answer,difficulty,createdAt:new Date().toISOString(),source:'bulk-json'});
  }
- const d=dbRef();const norm=v=>String(v||'').toLocaleLowerCase('ar').replace(/[؟?!.,،؛:()\[\]{}\-ـ\s]/g,'');const known=new Set(arr(d.challengeQuestions).map(x=>norm(x.question)));const unique=cleaned.filter(x=>{const k=norm(x.question);if(!k||known.has(k))return false;known.add(k);return true;});if(!unique.length)return alert('كل الأسئلة المستوردة موجودة مسبقاً في البنك.');d.challengeQuestions.push(...unique);
- const ok=typeof window.save==='function'?window.save():false;if(ok===false)return;
- $('challengeBulkJson').value='';updateStats();alert('تم استيراد '+unique.length+' سؤالاً جديداً، وتجاوز المكرر.');
+ const d=dbRef();if(!d)return alert('قاعدة البيانات غير جاهزة.');
+ if(!Array.isArray(d.challengeQuestions))d.challengeQuestions=[];
+ const norm=v=>String(v||'').toLocaleLowerCase('ar').replace(/[؟?!.,،؛:()\[\]{}\-ـ\s]/g,'');
+ const known=new Set(d.challengeQuestions.map(x=>norm(x?.question)).filter(Boolean));
+ let duplicates=0;const unique=[];
+ for(const q of cleaned){const k=norm(q.question);if(!k||known.has(k)){duplicates++;continue;}known.add(k);unique.push(q);}
+ if(!unique.length){const msg='لم تتم إضافة أسئلة. المكرر: '+duplicates+'، غير الصالح: '+(list.length-cleaned.length)+'.';if($('challengeImportStatus'))$('challengeImportStatus').textContent=msg;return alert(msg+(errors.length?'\n'+errors.join('\n'):''));}
+ const before=d.challengeQuestions.length;d.challengeQuestions.push(...unique);
+ const ok=typeof window.save==='function'?window.save():false;
+ if(ok===false){d.challengeQuestions.splice(before,unique.length);return alert('تعذر حفظ الأسئلة. لم يتم اعتماد الدفعة، وبقي البنك كما كان.');}
+ if($('challengeBulkJson'))$('challengeBulkJson').value='';
+ if($('challengeImportStatus'))$('challengeImportStatus').textContent='اكتمل الاستيراد: '+unique.length+' سؤالاً جديداً، '+duplicates+' مكرراً تم تجاوزه، '+(list.length-cleaned.length)+' غير صالح. إجمالي البنك: '+questions().length+' سؤال.';
+ updateStats();
+ alert('تم استيراد '+unique.length+' سؤالاً جديداً بنجاح.\nالمكرر المستبعد: '+duplicates+'\nغير الصالح: '+(list.length-cleaned.length)+'\nإجمالي بنك الأسئلة: '+questions().length);
+}
+function importQuestionsFromFile(file){
+ if(!file)return;
+ if(!/\.json$/i.test(file.name||'')&&!/json/i.test(file.type||'')){alert('يرجى اختيار ملف JSON فقط.');return;}
+ const reader=new FileReader();
+ reader.onerror=()=>alert('تعذر قراءة الملف. حاول اختيار الملف مرة أخرى.');
+ reader.onload=()=>{importQuestions(String(reader.result||''));if($('challengeBulkFile'))$('challengeBulkFile').value='';};
+ reader.readAsText(file,'UTF-8');
 }
 function normalizeAIQuestion(value){
  return String(value||'').toLocaleLowerCase('ar').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[؟?!.,،؛:()\[\]{}\-ـ\s]/g,'').trim();
@@ -24123,7 +24158,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  ensureData();refresh();
  $('challengeStartBtn')?.addEventListener('click',begin);
  $('challengeAddQuestion')?.addEventListener('click',addQuestion);
- $('challengeImportBtn')?.addEventListener('click',importQuestions);
+ $('challengeImportBtn')?.addEventListener('click',()=>importQuestions());
+ $('challengeChooseImportFile')?.addEventListener('click',()=> $('challengeBulkFile')?.click());
+ $('challengeBulkFile')?.addEventListener('change',e=>importQuestionsFromFile(e.target.files?.[0]));
  $('challengeAIAutoGenerateBtn')?.addEventListener('click',generateAndSaveAIQuestions);
  $('challengeGeminiKeySave')?.addEventListener('click',saveChallengeGeminiKey);
  $('challengeGeminiKeyClear')?.addEventListener('click',clearChallengeGeminiKey);
