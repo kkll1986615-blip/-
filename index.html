@@ -15299,13 +15299,14 @@ try { localStorage.setItem('manar_test_data_seed_v1', '1'); } catch (e) {}
       const endDateISO=durationUnit==='months'&&startDateISO?penaltyAddMonths(startDateISO,amount):'';
       const endDate=endDateISO?penaltyDateLabel(endDateISO):'';
       const next=stateItem?.nextMatches?.find(match=>!isPlayed(match))||stateItem?.nextMatches?.[0];
-      const remainingMatches=stateItem?.pending?amount:(stateItem?.nextMatches||[]).filter(match=>!isPlayed(match)).length;
+      const stateRemaining=Number(stateItem?.remainingMatchesCount);
+      const remainingMatches=Number.isFinite(stateRemaining)?Math.max(0,Math.min(amount,stateRemaining)):(stateItem?.pending?amount:(stateItem?.nextMatches||[]).filter(match=>!isPlayed(match)).length);
       const countdown=durationUnit!=='months'&&amount>1
         ? `<div class="manual-penalty-countdown"><div class="manual-penalty-countdown-head"><span>⏳ المباريات المتبقية</span><b>${remainingMatches} من ${amount}</b></div><div class="manual-penalty-countdown-track"><i style="width:${Math.max(0,Math.min(100,(remainingMatches/amount)*100))}%"></i></div><small>${remainingMatches>0?'تُحتسب المباراة عند تسجيلها كمباراة منتهية':'اكتملت جميع مباريات العقوبة'}</small></div>`
         : '';
       const status=stateItem?.active?'موقوف حاليًا':(durationUnit==='months'?'انتهت المدة':'اكتملت المباريات');
       const action=canManage?`<div class="manual-penalty-actions viewer-hide"><button type="button" class="btn blue" data-manual-susp-edit="${escHtml(record.id)}">✏️ تعديل العقوبة</button><button type="button" class="btn danger" data-manual-susp-delete="${escHtml(record.id)}">🗑️ حذف</button></div>`:'';
-      return `<article class="manual-penalty-card"><div class="manual-penalty-top"><span class="manual-penalty-icon">⛔</span><span class="manual-penalty-status ${stateItem?.active?'is-active':'is-done'}">${status}</span><span class="manual-penalty-index">عقوبة رقم ${index+1}</span></div><div class="manual-penalty-player">${escHtml(playerName)}</div><div class="manual-penalty-meta"><span>⚽ ${escHtml(team?.name||'—')}</span><span>🏆 ${escHtml(tournamentName(record.tournamentId))}</span></div><div class="manual-penalty-details"><div><small>📌 نوع العقوبة</small><b>${type}</b></div><div><small>🔢 مدة العقوبة</small><b>${amount} ${unit}</b></div><div class="manual-penalty-date"><small>📅 تاريخ العقوبة</small><b>${escHtml(startDate)}</b></div>${endDate?`<div class="manual-penalty-enddate"><small>🏁 تاريخ انتهاء المدة</small><b>${escHtml(endDate)}</b></div>`:''}</div>${countdown}<div class="manual-penalty-note"><small>📝 سبب / ملاحظات</small><span>${escHtml(record.note||'—')}</span></div>${durationUnit!=='months'?`<div class="manual-penalty-next">⚽ تبدأ من: ${escHtml(next?matchLabel(next):(record.pendingNextMatch?'أول مباراة قادمة':record.startMatchId?'المباراة المحددة':'أول مباراة قادمة'))}</div>`:''}${action}</article>`;
+      return `<article class="manual-penalty-card"><div class="manual-penalty-top"><span class="manual-penalty-icon">⛔</span><span class="manual-penalty-status ${stateItem?.active?'is-active':'is-done'}">${status}</span><span class="manual-penalty-index">عقوبة رقم ${index+1}</span></div><div class="manual-penalty-player">${escHtml(playerName)}</div><div class="manual-penalty-meta"><span>⚽ ${escHtml(team?.name||'—')}</span><span>🏆 ${escHtml(tournamentName(record.tournamentId))}</span></div><div class="manual-penalty-details"><div><small>📌 نوع العقوبة</small><b>${type}</b></div><div><small>🔢 مدة العقوبة</small><b>${amount} ${unit}</b></div><div class="manual-penalty-date"><small>📅 تاريخ العقوبة</small><b>${escHtml(startDate)}</b></div>${endDate?`<div class="manual-penalty-enddate"><small>🏁 تاريخ انتهاء المدة</small><b>${escHtml(endDate)}</b></div>`:''}</div>${countdown}<div class="manual-penalty-note"><small>📝 سبب / ملاحظات</small><span>${escHtml(record.note||'—')}</span></div>${durationUnit!=='months'?`<div class="manual-penalty-next">⚽ تبدأ من: ${escHtml(next?matchLabel(next):(stateItem?.pending?'بانتظار المباراة القادمة':record.pendingNextMatch?'أول مباراة قادمة':record.startMatchId?'المباراة المحددة':'أول مباراة قادمة'))}</div>`:''}${action}</article>`;
     }).join('');
     const section=document.createElement('div');
     section.className='suspension-section manual-penalties-wrap';
@@ -24541,6 +24542,181 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
 })();
 </script>
 
+<script id="players-suspension-countdown-fixed-fixtures-20261214">
+(function(){
+  'use strict';
+  if(window.__manarFixedSuspensionCountdownInstalled)return;
+  window.__manarFixedSuspensionCountdownInstalled=true;
+
+  const S=value=>String(value??'').trim();
+  const A=value=>Array.isArray(value)?value:[];
+  const lower=value=>S(value).toLocaleLowerCase('ar');
+  const db=()=>window.db&&typeof window.db==='object'?window.db:{};
+  const same=(a,b)=>S(a)===S(b);
+
+  function teamIdOf(value,data){
+    const raw=value&&typeof value==='object'
+      ? (value.id??value.teamId??value.teamID??value.team_id??value.name??value.teamName??'')
+      : value;
+    const key=S(raw);
+    if(!key)return '';
+    const team=A(data.teams).find(item=>same(item.id,key))||
+      A(data.teams).find(item=>lower(item.name)===lower(key));
+    return S(team?.id||key);
+  }
+  function playerTeamId(player,data,record){
+    const raw=player?.teamId??player?.teamID??player?.team_id??player?.team??
+      player?.teamName??player?.team_name??record?.teamId??'';
+    return teamIdOf(raw,data);
+  }
+  function matchSideId(match,side,data){
+    const fields=side==='home'
+      ? ['homeTeamId','home','homeTeam','homeId','teamHomeId']
+      : ['awayTeamId','away','awayTeam','awayId','teamAwayId'];
+    for(const field of fields){
+      const value=match?.[field];
+      if(value!==undefined&&value!==null&&S(value)!=='')return teamIdOf(value,data);
+    }
+    return '';
+  }
+  function matchWasPlayed(match){
+    if(!match)return false;
+    if(match.played===true||match.completed===true||match.isFinished===true)return true;
+    const status=lower(match.status??match.state);
+    const done=['finished','played','ended','complete','completed','منتهية','منتهي','انتهت','مكتملة','مكتمل','لعبت'];
+    if(done.includes(status))return true;
+    const notDone=['scheduled','upcoming','pending','مجدولة','قادمة','لم تبدأ','قيد الانتظار','مؤجلة','جارية','قيد اللعب','مباشرة','live','in progress','in_progress','postponed'];
+    if(notDone.includes(status))return false;
+    const matchId=S(match.id??match.matchId??match.matchID);
+    try{
+      if(matchId&&typeof window.matchHasSheet==='function'&&window.matchHasSheet(matchId))return true;
+    }catch(error){}
+    const date=S(match.date??match.matchDate??match.match_date??match.dateISO);
+    if(!date)return false;
+    const time=S(match.time??match.matchTime??'23:59');
+    const stamp=Date.parse(date+'T'+time);
+    return Number.isFinite(stamp)&&stamp<Date.now();
+  }
+  function scheduleFor(teamId,tournamentId,data){
+    let schedule=[];
+    try{
+      if(typeof window.orderedAllMatchesForTeam==='function')
+        schedule=A(window.orderedAllMatchesForTeam(teamId,tournamentId));
+    }catch(error){console.warn('تعذر قراءة جدول مباريات العقوبة:',error);}
+    if(schedule.length)return schedule;
+    const team=A(data.teams).find(item=>same(item.id,teamId));
+    const tid=S(tournamentId||team?.tournamentId||team?.tournamentID||team?.tournament_id);
+    const matches=A(data.matches).filter(match=>{
+      const home=matchSideId(match,'home',data),away=matchSideId(match,'away',data);
+      if(!same(home,teamId)&&!same(away,teamId))return false;
+      const raw=match?.tournamentId??match?.tournamentID??match?.tournament_id??'';
+      return !tid||!S(raw)||same(teamIdOf(raw,data),tid);
+    });
+    return matches.sort((a,b)=>{
+      const dateOf=m=>{
+        const date=S(m?.date??m?.matchDate??m?.match_date??m?.dateISO);
+        const time=S(m?.time??m?.matchTime??'23:59');
+        const stamp=date?Date.parse(date+'T'+time):NaN;
+        return Number.isFinite(stamp)?stamp:Number.MAX_SAFE_INTEGER;
+      };
+      return dateOf(a)-dateOf(b)||S(a.id).localeCompare(S(b.id));
+    });
+  }
+
+  const originalState=window.suspensionCurrentState;
+  window.suspensionCurrentState=function(){
+    let previous=[];
+    try{if(typeof originalState==='function')previous=A(originalState());}catch(error){
+      console.warn('تعذر قراءة حالة العقوبات السابقة:',error);
+    }
+    const automatic=previous.filter(item=>item?.automatic===true);
+    const previousManual=previous.filter(item=>item?.automatic!==true);
+    const data=db();
+
+    // نحتفظ بسجلات العقوبات اليدوية القديمة، ونحدّثها من السجل المحفوظ دون تكرار.
+    const records=new Map();
+    previousManual.forEach((item,index)=>records.set(S(item.id)||('old-'+index),item));
+    A(data.suspensions).forEach((item,index)=>{
+      if(item&&item.automatic!==true)records.set(S(item.id)||('stored-'+index),{
+        ...(records.get(S(item.id)||('stored-'+index))||{}),...item,automatic:false
+      });
+    });
+
+    const manual=[];
+    records.forEach(record=>{
+      const player=A(data.players).find(item=>same(item.id,record.playerId))||record.p||null;
+      if(!player){manual.push(record);return;}
+      // العقوبات المحددة بالأشهر لا تتأثر بحساب مباريات الإيقاف.
+      if(record.durationUnit==='months'){
+        manual.push({...record,p:player,automatic:false});
+        return;
+      }
+      const teamId=playerTeamId(player,data,record);
+      const matches=teamId?scheduleFor(teamId,record.tournamentId,data):[];
+      const count=Math.max(1,parseInt(record.matches,10)||1);
+      let startIndex=-1;
+      const startId=S(record.startMatchId);
+      const nextId=S(record.nextMatchId);
+      const triggerId=S(record.triggerMatchId);
+      if(startId)startIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,startId));
+      if(startIndex<0&&nextId)startIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,nextId));
+      if(startIndex<0&&triggerId){
+        const triggerIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,triggerId));
+        if(triggerIndex>=0)startIndex=triggerIndex+1;
+      }
+      let waitingForStart=false;
+      if(startIndex<0){
+        const nextAvailable=matches.findIndex(match=>!matchWasPlayed(match));
+        if(record.pendingNextMatch===true||startId||nextId||triggerId){
+          startIndex=nextAvailable>=0?nextAvailable:matches.length;
+          waitingForStart=nextAvailable<0;
+        }else{
+          startIndex=0;
+        }
+      }
+
+      /* ثبّت أول (count) مباريات ابتداءً من بداية العقوبة؛ لا تعوّض المباراة
+         المنتهية بمباراة لاحقة، حتى ينخفض العداد فعلياً بعد كل مباراة مكتملة. */
+      const plannedMatches=matches.slice(startIndex,startIndex+count);
+      const servedMatches=plannedMatches.filter(matchWasPlayed).length;
+      const remainingMatchesCount=Math.max(0,count-servedMatches);
+      const nextMatches=plannedMatches.filter(match=>!matchWasPlayed(match));
+      const pending=remainingMatchesCount>0&&nextMatches.length===0;
+      manual.push({
+        ...record,
+        automatic:false,
+        p:player,
+        teamId,
+        plannedMatches,
+        nextMatches,
+        servedMatchesCount:Math.min(count,servedMatches),
+        remainingMatchesCount,
+        active:remainingMatchesCount>0,
+        pending:pending||waitingForStart
+      });
+    });
+    return [...automatic,...manual];
+  };
+
+  function refresh(){
+    try{if(typeof window.renderSuspendedPlayers==='function')window.renderSuspendedPlayers();}
+    catch(error){console.warn('تعذر تحديث عداد العقوبات:',error);}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});
+  else setTimeout(refresh,0);
+  window.addEventListener('focus',refresh);
+  ['manar_sports_v2','manar_match_sheets_v1','manar_match_sheets_v2','manar_match_sheets_v3'].forEach(key=>{
+    window.addEventListener('storage',event=>{if(!event.key||event.key===key)refresh();});
+  });
+  if(typeof MutationObserver==='function'){
+    ['matchList','ksReportsList'].map(id=>document.getElementById(id)).filter(Boolean).forEach(node=>{
+      const observer=new MutationObserver(()=>refresh());
+      observer.observe(node,{childList:true,subtree:true,characterData:true});
+    });
+  }
+})();
+</script>
+
 </body>
 </html>
 
@@ -25850,75 +26026,3 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
   #challengeSection .challenge-lifelines button{font-size:7px!important}
 }
 </style>
-
-
-<!-- ألوان المراكز الثلاثة الأولى: تتبدل تلقائياً كل 48 ساعة من وقت بدء الدورة -->
-<style id="ranking-podium-48h-colors">
-  .overall-ranking-table tbody tr.rank-1 > td,
-  .standings-table:not(.mini-ranking) tbody tr.rank-1 > td,
-  .standings-mobile-table tbody tr.rank-1 > td {
-    background:var(--podium-first-bg)!important;color:var(--podium-first-text)!important;
-    border-top:1px solid var(--podium-first-edge)!important;border-bottom:1px solid var(--podium-first-edge)!important;
-  }
-  .overall-ranking-table tbody tr.rank-2 > td,
-  .standings-table:not(.mini-ranking) tbody tr.rank-2 > td,
-  .standings-mobile-table tbody tr.rank-2 > td {
-    background:var(--podium-second-bg)!important;color:var(--podium-second-text)!important;
-    border-top:1px solid var(--podium-second-edge)!important;border-bottom:1px solid var(--podium-second-edge)!important;
-  }
-  .overall-ranking-table tbody tr.rank-3 > td,
-  .standings-table:not(.mini-ranking) tbody tr.rank-3 > td,
-  .standings-mobile-table tbody tr.rank-3 > td {
-    background:var(--podium-third-bg)!important;color:var(--podium-third-text)!important;
-    border-top:1px solid var(--podium-third-edge)!important;border-bottom:1px solid var(--podium-third-edge)!important;
-  }
-  .overall-ranking-table tbody tr.rank-1 .rank-badge,
-  .standings-table:not(.mini-ranking) tbody tr.rank-1 .rank-badge,
-  .standings-mobile-table tbody tr.rank-1 .rank-badge,
-  .overall-ranking-table tbody tr.rank-1 .points-badge {
-    background:var(--podium-first-badge)!important;color:#fff!important;
-  }
-  .overall-ranking-table tbody tr.rank-2 .rank-badge,
-  .standings-table:not(.mini-ranking) tbody tr.rank-2 .rank-badge,
-  .standings-mobile-table tbody tr.rank-2 .rank-badge,
-  .overall-ranking-table tbody tr.rank-2 .points-badge {
-    background:var(--podium-second-badge)!important;color:#fff!important;
-  }
-  .overall-ranking-table tbody tr.rank-3 .rank-badge,
-  .standings-table:not(.mini-ranking) tbody tr.rank-3 .rank-badge,
-  .standings-mobile-table tbody tr.rank-3 .rank-badge,
-  .overall-ranking-table tbody tr.rank-3 .points-badge {
-    background:var(--podium-third-badge)!important;color:#fff!important;
-  }
-</style>
-<script id="ranking-podium-48h-rotation">
-(function(){
-  'use strict';
-  const START=1797192060000;
-  const PERIOD=48*60*60*1000;
-  const palettes=[
-    {first:['#fff0a8','#684500','#e5a900','#d98a00'],second:['#d9f1ff','#104a70','#2998d0','#1976b9'],third:['#ffe1d6','#783b24','#ed8055','#d95b32']},
-    {first:['#e8dcff','#452080','#8452d6','#6938b5'],second:['#d6fff3','#075b49','#20ad8a','#078568'],third:['#ffe0ed','#7d244d','#e45d9b','#c83b7b']},
-    {first:['#d8f4ff','#124d68','#1597c5','#087aa4'],second:['#fff0cf','#704600','#e5a12b','#bd7a00'],third:['#e6f6d7','#3c6120','#83b94b','#61952e']},
-    {first:['#ffe0d2','#77351d','#e7794d','#c9512a'],second:['#e1eaff','#23477f','#628dd8','#416bb7'],third:['#f6ddff','#642a78','#b65bcf','#923eaa']}
-  ];
-  function apply(){
-    const elapsed=Math.max(0,Date.now()-START);
-    const index=Math.floor(elapsed/PERIOD)%palettes.length;
-    const p=palettes[index], root=document.documentElement;
-    const keys=['first','second','third'];
-    keys.forEach((key,i)=>{
-      const v=p[key];
-      root.style.setProperty('--podium-'+key+'-bg',v[0]);
-      root.style.setProperty('--podium-'+key+'-text',v[1]);
-      root.style.setProperty('--podium-'+key+'-edge',v[2]);
-      root.style.setProperty('--podium-'+key+'-badge',v[3]);
-    });
-    root.dataset.podiumPalette=String(index);
-  }
-  apply();
-  window.setInterval(apply,60000);
-  window.addEventListener('pageshow',apply);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)apply();});
-})();
-</script>
