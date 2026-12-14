@@ -24553,6 +24553,14 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
   const lower=value=>S(value).toLocaleLowerCase('ar');
   const db=()=>window.db&&typeof window.db==='object'?window.db:{};
   const same=(a,b)=>S(a)===S(b);
+  function dateISO(value){
+    const raw=S(value);
+    if(!raw)return '';
+    const iso=raw.match(/^(\d{4}-\d{2}-\d{2})/);
+    if(iso)return iso[1];
+    const parsed=new Date(raw);
+    return Number.isNaN(parsed.getTime())?'':`${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`;
+  }
 
   function teamIdOf(value,data){
     const raw=value&&typeof value==='object'
@@ -24652,26 +24660,43 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
         return;
       }
       const teamId=playerTeamId(player,data,record);
-      const matches=teamId?scheduleFor(teamId,record.tournamentId,data):[];
+      let matches=teamId?scheduleFor(teamId,record.tournamentId,data):[];
       const count=Math.max(1,parseInt(record.matches,10)||1);
+      const penaltyStartISO=dateISO(record.penaltyStartDate||record.createdAt||record.updatedAt);
       let startIndex=-1;
-      const startId=S(record.startMatchId);
-      const nextId=S(record.nextMatchId);
-      const triggerId=S(record.triggerMatchId);
-      if(startId)startIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,startId));
-      if(startIndex<0&&nextId)startIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,nextId));
-      if(startIndex<0&&triggerId){
-        const triggerIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,triggerId));
-        if(triggerIndex>=0)startIndex=triggerIndex+1;
-      }
       let waitingForStart=false;
-      if(startIndex<0){
-        const nextAvailable=matches.findIndex(match=>!matchWasPlayed(match));
-        if(record.pendingNextMatch===true||startId||nextId||triggerId){
-          startIndex=nextAvailable>=0?nextAvailable:matches.length;
-          waitingForStart=nextAvailable<0;
-        }else{
-          startIndex=0;
+
+      /*
+       * يبدأ عداد العقوبة من تاريخ تسجيلها، لا من أول مباراة في جدول الفريق
+       * ولا من المباراة القادمة فقط. لذلك تُستبعد مباريات الفريق السابقة
+       * لتاريخ العقوبة، وتُحتسب المباريات الواقعة في التاريخ نفسه أو بعده.
+       */
+      if(penaltyStartISO){
+        matches=matches.filter(match=>{
+          const matchDate=dateISO(match?.date??match?.matchDate??match?.match_date??match?.dateISO);
+          return !!matchDate&&matchDate>=penaltyStartISO;
+        });
+        startIndex=0;
+        waitingForStart=matches.length===0;
+      }else{
+        // توافق مع السجلات القديمة التي لا تحتوي على تاريخ للعقوبة.
+        const startId=S(record.startMatchId);
+        const nextId=S(record.nextMatchId);
+        const triggerId=S(record.triggerMatchId);
+        if(startId)startIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,startId));
+        if(startIndex<0&&nextId)startIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,nextId));
+        if(startIndex<0&&triggerId){
+          const triggerIndex=matches.findIndex(match=>same(match.id??match.matchId??match.matchID,triggerId));
+          if(triggerIndex>=0)startIndex=triggerIndex+1;
+        }
+        if(startIndex<0){
+          const nextAvailable=matches.findIndex(match=>!matchWasPlayed(match));
+          if(record.pendingNextMatch===true||startId||nextId||triggerId){
+            startIndex=nextAvailable>=0?nextAvailable:matches.length;
+            waitingForStart=nextAvailable<0;
+          }else{
+            startIndex=0;
+          }
         }
       }
 
