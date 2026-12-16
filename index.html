@@ -7927,7 +7927,7 @@ document.addEventListener('DOMContentLoaded',function(){
         <label for="pmPublicPlayerNameSearch">🔎 ابحث عن اسم لاعب في جميع الفرق</label>
         <input id="pmPublicPlayerNameSearch" type="search" autocomplete="off" placeholder="اكتب اسم اللاعب هنا..." aria-controls="pmPublicPlayerSearchResults">
         <small>يعرض البحث اللاعبين المسجلين في البطولات الفعّالة فقط.</small>
-        <div id="pmPublicPlayerSearchResults" class="pm-player-search-results" aria-live="polite"><div class="empty">ابدأ بكتابة اسم اللاعب للبحث في جميع الفرق.</div></div>
+        <div id="pmPublicPlayerSearchResults" class="pm-player-search-results" aria-live="polite"></div>
       </div>
       <div class="pm-public-browse-title">أو استعرض أسماء اللاعبين حسب البطولة والفريق</div>
       <div class="players-form-grid"><div><label>🏆 اسم البطولة</label><select id="pmPublicTour"></select></div><div><label>⚽ اسم الفريق</label><select id="pmPublicTeam" disabled></select></div></div><div id="pmPublicResults" class="players-public-wrap"><div class="empty">اختر البطولة ثم الفريق لعرض أسماء لاعبيه تلقائياً</div></div></div>`;
@@ -7972,7 +7972,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!input||!box)return;
     const query=normalizePlayersSearchName(input.value);
     if(!query){
-      box.innerHTML='<div class="empty">ابدأ بكتابة اسم اللاعب للبحث في جميع الفرق.</div>';
+      box.innerHTML='';
       return;
     }
     const activeTours=playersPublicTournaments();
