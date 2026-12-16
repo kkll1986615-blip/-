@@ -7609,6 +7609,7 @@ document.addEventListener('DOMContentLoaded',function(){
 #playersNamesPanel .pm-player-search-list{display:grid;gap:9px}
 #playersNamesPanel .pm-player-search-card{padding:11px 12px;border:1px solid #dce7f0;border-right:4px solid #2583cb;border-radius:12px;background:#fff;box-shadow:0 3px 10px #17324d0a}
 #playersNamesPanel .pm-player-search-name{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#playersNamesPanel .pm-player-search-name .pm-player-sequence{display:inline-grid;place-items:center;flex:0 0 30px;width:30px;height:30px;padding:0;border-radius:9px;background:linear-gradient(135deg,#1769aa,#6f42c1);color:#fff;font-size:12px;font-weight:900;box-shadow:0 2px 6px #1769aa30}
 #playersNamesPanel .pm-player-search-name strong{color:#174a75;font-size:15px;overflow-wrap:anywhere}
 #playersNamesPanel .pm-player-search-name>span{flex:0 0 auto;padding:4px 8px;border-radius:999px;background:#f0eaff;color:#6941a5;font-size:10px;font-weight:800}
 #playersNamesPanel .pm-player-search-appearances{display:grid;gap:6px}
@@ -7990,8 +7991,8 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     const totalAppearances=matches.reduce((sum,x)=>sum+x.appearances.length,0);
     box.innerHTML=`<div class="pm-player-search-count">تم العثور على <b>${matches.length}</b> لاعب في <b>${totalAppearances}</b> فريق ضمن البطولات الفعّالة</div>`+
-      '<div class="pm-player-search-list">'+matches.map(group=>
-        `<article class="pm-player-search-card"><div class="pm-player-search-name"><strong>👤 ${esc2(group.name)}</strong><span>${group.tournaments.size} بطولة فعّالة</span></div><div class="pm-player-search-appearances">`+
+      '<div class="pm-player-search-list">'+matches.map((group,index)=>
+        `<article class="pm-player-search-card" aria-posinset="${index+1}" aria-setsize="${matches.length}"><div class="pm-player-search-name"><span class="pm-player-sequence" aria-label="تسلسل اللاعب ${index+1}">${index+1}</span><strong>👤 ${esc2(group.name)}</strong><span>${group.tournaments.size} بطولة فعّالة</span></div><div class="pm-player-search-appearances">`+
         group.appearances.sort((a,b)=>a.tournamentName.localeCompare(b.tournamentName,'ar')).map(item=>
           `<button type="button" class="pm-player-search-appearance pm-player-profile-trigger" data-player-id="${esc2(item.playerId)}" data-team-id="${esc2(item.teamId)}" data-tournament-id="${esc2(item.tournamentId)}" aria-label="عرض بطاقة ${esc2(group.name)} في بطولة ${esc2(item.tournamentName)}"><span class="pm-player-search-tournament">🏆 ${esc2(item.tournamentName)}</span><span class="pm-player-search-team">⚽ ${esc2(item.teamName)}</span><span class="pm-player-profile-hint">عرض بطاقة اللاعب ←</span></button>`
         ).join('')+'</div></article>'
