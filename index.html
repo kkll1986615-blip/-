@@ -8007,12 +8007,18 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     const totalAppearances=matches.reduce((sum,x)=>sum+x.appearances.length,0);
     box.innerHTML=`<div class="pm-player-search-count">تم العثور على <b>${matches.length}</b> لاعب في <b>${totalAppearances}</b> فريق ضمن البطولات الفعّالة</div>`+
-      '<div class="pm-player-search-list">'+matches.map((group,index)=>{
-        const appearances=group.appearances.sort((a,b)=>a.tournamentName.localeCompare(b.tournamentName,'ar'));
-        return `<div class="pm-player-approved-result" aria-posinset="${index+1}" aria-setsize="${matches.length}"><div class="pm-player-approved-card-list">${appearances.map(item=>
-          `<div class="pm-player-approved-card-host" data-approved-player-card="1" data-player-id="${esc2(item.playerId)}" data-team-id="${esc2(item.teamId)}" data-tournament-id="${esc2(item.tournamentId)}" data-card-index="${index+1}"></div>`
-        ).join('')}</div></div>`;
-      }).join('')+'</div>';
+      '<div class="pm-player-search-list">'+(()=>{
+        // تسلسل مستقل لكل بطولة حتى يظهر رقم كل بطاقة مختصرة ضمن بطولتها.
+        const sequenceByTournament=new Map();
+        return matches.map((group,index)=>{
+          const appearances=group.appearances.sort((a,b)=>a.tournamentName.localeCompare(b.tournamentName,'ar'));
+          return `<div class="pm-player-approved-result" aria-posinset="${index+1}" aria-setsize="${matches.length}"><div class="pm-player-approved-card-list">${appearances.map(item=>{
+            const sequence=(sequenceByTournament.get(item.tournamentId)||0)+1;
+            sequenceByTournament.set(item.tournamentId,sequence);
+            return `<div class="pm-player-approved-card-host" data-approved-player-card="1" data-player-id="${esc2(item.playerId)}" data-team-id="${esc2(item.teamId)}" data-tournament-id="${esc2(item.tournamentId)}" data-card-index="${sequence}"></div>`;
+          }).join('')}</div></div>`;
+        }).join('');
+      })()+'</div>';
     box.querySelectorAll('[data-approved-player-card="1"]').forEach(host=>{
       if(typeof window.renderSearchedPlayerCard==='function'){
         window.renderSearchedPlayerCard(host,host.dataset.playerId,host.dataset.teamId,host.dataset.tournamentId,Number(host.dataset.cardIndex||1));
@@ -26452,6 +26458,22 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
   }
   @media(prefers-reduced-motion:reduce){#players .ppc-card .ppc-compact-trigger{transition:none}}
 </style>
+<style id="players-search-compact-sequence-20261216">
+  /* رقم تسلسل بطاقة اللاعب قبل الصورة في البحث وقائمة الفريق داخل قسم اللاعبين فقط. */
+  #players .ppc-compact-trigger .ppc-compact-sequence{
+    display:inline-grid!important;place-items:center!important;flex:0 0 34px!important;
+    width:34px!important;height:34px!important;padding:0!important;border-radius:11px!important;
+    border:1px solid rgba(255,255,255,.9)!important;
+    background:linear-gradient(140deg,#1769aa 0%,#5946bd 58%,#8b3fc5 100%)!important;
+    color:#fff!important;font-size:12px!important;font-weight:950!important;letter-spacing:.2px!important;
+    box-shadow:0 3px 9px rgba(57,75,160,.28),inset 0 1px 0 rgba(255,255,255,.28)!important;
+    text-shadow:0 1px 2px rgba(0,0,0,.2)!important;
+  }
+  @media(max-width:480px){
+    #players .ppc-compact-trigger{gap:8px!important}
+    #players .ppc-compact-trigger .ppc-compact-sequence{flex-basis:30px!important;width:30px!important;height:30px!important;font-size:11px!important;border-radius:9px!important}
+  }
+</style>
 <script id="players-compact-profile-cards-20261216-js">
 (function(){
   'use strict';
@@ -26494,7 +26516,32 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
     arrow.className='ppc-compact-arrow';
     arrow.setAttribute('aria-hidden','true');
     arrow.textContent='⌄';
-    trigger.append(avatarHolder,copy,arrow);
+
+    // يظهر رقم البطاقة في البحث وقائمة الفريق قبل صورة اللاعب.
+    // البحث يستخدم التسلسل المحسوب لكل بطولة، وقائمة الفريق تستخدم ترتيب اللاعب داخل بطاقات الفريق.
+    const searchHost=card.closest('.pm-player-approved-card-host[data-approved-player-card="1"]');
+    let cardSequence=searchHost?Number(searchHost.dataset.cardIndex||0):0;
+    if(!(Number.isFinite(cardSequence)&&cardSequence>0)){
+      const grid=card.closest('.players-profile-grid');
+      const siblingCards=grid?[...grid.querySelectorAll(':scope > .ppc-card')]:[];
+      cardSequence=siblingCards.indexOf(card)+1;
+      if(cardSequence<1){
+        const indexText=card.querySelector('.ppc-index')?.textContent||'';
+        const match=indexText.match(/بطاقة\s*لاعب\s*(\d+)/);
+        cardSequence=match?Number(match[1]):0;
+      }
+    }
+    if(Number.isFinite(cardSequence)&&cardSequence>0){
+      const sequenceBadge=document.createElement('span');
+      sequenceBadge.className='ppc-compact-sequence';
+      sequenceBadge.textContent=String(cardSequence).padStart(2,'0');
+      sequenceBadge.title='رقم البطاقة ضمن الفريق أو البطولة';
+      sequenceBadge.setAttribute('aria-hidden','true');
+      trigger.setAttribute('aria-label','البطاقة رقم '+cardSequence+'، عرض التفاصيل الكاملة للاعب '+name);
+      trigger.append(sequenceBadge,avatarHolder,copy,arrow);
+    }else{
+      trigger.append(avatarHolder,copy,arrow);
+    }
     card.insertBefore(trigger,hero);
 
     const close=document.createElement('button');
