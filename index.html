@@ -7592,6 +7592,13 @@ document.addEventListener('DOMContentLoaded',function(){
      لا يؤثر على الأقسام الأخرى
 ========================================================= --><style id="players-active-global-search-style-20261216">
 /* بحث أسماء اللاعبين في البطولات الفعّالة — تنسيق محصور داخل نافذة أسماء اللاعبين. */
+
+#playersNamesPanel .pm-player-approved-result{min-width:0;width:100%}
+#playersNamesPanel .pm-player-approved-card-list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+#playersNamesPanel .pm-player-approved-card-host{min-width:0;width:100%}
+#playersNamesPanel .pm-player-approved-card-host .players-profile-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;margin:0!important}
+#playersNamesPanel .pm-player-approved-card-host .ppc-card{width:100%;max-width:100%;min-width:0}
+
 #playersNamesPanel .pm-player-global-search{
   margin:4px 0 16px;padding:14px;border:1px solid #c9def5;border-radius:15px;
   background:linear-gradient(135deg,#f2f9ff 0%,#f8f5ff 55%,#f1fffa 100%);
@@ -7608,10 +7615,16 @@ document.addEventListener('DOMContentLoaded',function(){
 #playersNamesPanel .pm-player-search-count b{color:#7038bd;font-size:14px}
 #playersNamesPanel .pm-player-search-list{display:grid;gap:9px}
 #playersNamesPanel .pm-player-search-card{padding:11px 12px;border:1px solid #dce7f0;border-right:4px solid #2583cb;border-radius:12px;background:#fff;box-shadow:0 3px 10px #17324d0a}
-#playersNamesPanel .pm-player-search-name{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-#playersNamesPanel .pm-player-search-name .pm-player-sequence{display:inline-grid;place-items:center;flex:0 0 30px;width:30px;height:30px;padding:0;border-radius:9px;background:linear-gradient(135deg,#1769aa,#6f42c1);color:#fff;font-size:12px;font-weight:900;box-shadow:0 2px 6px #1769aa30}
-#playersNamesPanel .pm-player-search-name strong{color:#174a75;font-size:15px;overflow-wrap:anywhere}
-#playersNamesPanel .pm-player-search-name>span{flex:0 0 auto;padding:4px 8px;border-radius:999px;background:#f0eaff;color:#6941a5;font-size:10px;font-weight:800}
+#playersNamesPanel .pm-player-search-name{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;margin:0 0 8px;direction:rtl;padding:9px 10px;border:1px solid #dce8f2;border-radius:12px;background:linear-gradient(110deg,#fff 0%,#f5faff 58%,#f8f4ff 100%);text-align:right;font:inherit;cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+#playersNamesPanel .pm-player-search-name:hover,#playersNamesPanel .pm-player-search-name:focus-visible{border-color:#2583cb;outline:2px solid #2583cb44;box-shadow:0 5px 14px #1769aa16;transform:translateY(-1px)}
+#playersNamesPanel .pm-player-search-name .pm-player-sequence{display:inline-grid;place-items:center;flex:0 0 31px;width:31px;height:31px;padding:0;border:1px solid #ffffff80;border-radius:10px;background:linear-gradient(135deg,#1769aa,#6f42c1);color:#fff;font-size:12px;font-weight:950;box-shadow:0 3px 8px #1769aa30}
+#playersNamesPanel .pm-player-search-avatar,#playersNamesPanel .pm-player-search-avatar-fallback{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;overflow:hidden;border:2px solid #fff;border-radius:50%;background:linear-gradient(135deg,#e7f4ff,#eee7ff);box-shadow:0 2px 9px #17324d20}
+#playersNamesPanel .pm-player-search-avatar{object-fit:cover}
+#playersNamesPanel .pm-player-search-avatar-fallback{font-size:25px;color:#3975a6}
+#playersNamesPanel .pm-player-search-player-title{display:grid;gap:3px;min-width:0;flex:1}
+#playersNamesPanel .pm-player-search-name strong{display:block;color:#174a75;font-size:15px;font-weight:950;overflow-wrap:anywhere}
+#playersNamesPanel .pm-player-search-player-title small{color:#6b8295;font-size:10px;font-weight:800}
+#playersNamesPanel .pm-player-search-name>.pm-player-search-tour-count{flex:0 0 auto;padding:5px 8px;border:1px solid #e4d9ff;border-radius:999px;background:#f0eaff;color:#6941a5;font-size:10px;font-weight:900}
 #playersNamesPanel .pm-player-search-appearances{display:grid;gap:6px}
 #playersNamesPanel .pm-player-search-appearance{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;padding:7px 9px;border-radius:9px;background:#f6fafc;font-size:12px}
 #playersNamesPanel .pm-player-search-tournament{color:#087653;font-weight:900}
@@ -7642,7 +7655,10 @@ document.addEventListener('DOMContentLoaded',function(){
 @media(max-width:420px){#playersNamesPanel .pm-player-profile-hint{font-size:10px}#playersNamesPanel .pm-player-profile-head img,#playersNamesPanel .pm-player-profile-avatar{width:64px;height:64px;flex-basis:64px}#playersNamesPanel .pm-player-profile-meta{gap:6px;padding:9px}#playersNamesPanel .pm-player-profile-stats{gap:5px;padding:0 9px 9px}}
 @media(max-width:600px){
   #playersNamesPanel .pm-player-global-search{padding:11px}
+  #playersNamesPanel .pm-player-search-name{gap:8px;padding:8px}
   #playersNamesPanel .pm-player-search-name strong{font-size:14px}
+  #playersNamesPanel .pm-player-search-avatar,#playersNamesPanel .pm-player-search-avatar-fallback{flex-basis:43px;width:43px;height:43px}
+  #playersNamesPanel .pm-player-search-tour-count{max-width:82px;white-space:normal;text-align:center}
   #playersNamesPanel .pm-player-search-appearance{font-size:11px}
 }
 </style>
@@ -7991,19 +8007,19 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     const totalAppearances=matches.reduce((sum,x)=>sum+x.appearances.length,0);
     box.innerHTML=`<div class="pm-player-search-count">تم العثور على <b>${matches.length}</b> لاعب في <b>${totalAppearances}</b> فريق ضمن البطولات الفعّالة</div>`+
-      '<div class="pm-player-search-list">'+matches.map((group,index)=>
-        `<article class="pm-player-search-card" aria-posinset="${index+1}" aria-setsize="${matches.length}"><div class="pm-player-search-name"><span class="pm-player-sequence" aria-label="تسلسل اللاعب ${index+1}">${index+1}</span><strong>👤 ${esc2(group.name)}</strong><span>${group.tournaments.size} بطولة فعّالة</span></div><div class="pm-player-search-appearances">`+
-        group.appearances.sort((a,b)=>a.tournamentName.localeCompare(b.tournamentName,'ar')).map(item=>
-          `<button type="button" class="pm-player-search-appearance pm-player-profile-trigger" data-player-id="${esc2(item.playerId)}" data-team-id="${esc2(item.teamId)}" data-tournament-id="${esc2(item.tournamentId)}" aria-label="عرض بطاقة ${esc2(group.name)} في بطولة ${esc2(item.tournamentName)}"><span class="pm-player-search-tournament">🏆 ${esc2(item.tournamentName)}</span><span class="pm-player-search-team">⚽ ${esc2(item.teamName)}</span><span class="pm-player-profile-hint">عرض بطاقة اللاعب ←</span></button>`
-        ).join('')+'</div></article>'
-      ).join('')+'</div><div id="pmPlayerSearchProfile" class="pm-player-search-profile" aria-live="polite"></div>';
-    if(!box.dataset.profileBound){
-      box.dataset.profileBound='1';
-      box.addEventListener('click',event=>{
-        const trigger=event.target.closest('.pm-player-profile-trigger');if(!trigger)return;
-        renderSearchedPlayerProfile(trigger.dataset.playerId,trigger.dataset.teamId,trigger.dataset.tournamentId);
-      });
-    }
+      '<div class="pm-player-search-list">'+matches.map((group,index)=>{
+        const appearances=group.appearances.sort((a,b)=>a.tournamentName.localeCompare(b.tournamentName,'ar'));
+        return `<div class="pm-player-approved-result" aria-posinset="${index+1}" aria-setsize="${matches.length}"><div class="pm-player-approved-card-list">${appearances.map(item=>
+          `<div class="pm-player-approved-card-host" data-approved-player-card="1" data-player-id="${esc2(item.playerId)}" data-team-id="${esc2(item.teamId)}" data-tournament-id="${esc2(item.tournamentId)}" data-card-index="${index+1}"></div>`
+        ).join('')}</div></div>`;
+      }).join('')+'</div>';
+    box.querySelectorAll('[data-approved-player-card="1"]').forEach(host=>{
+      if(typeof window.renderSearchedPlayerCard==='function'){
+        window.renderSearchedPlayerCard(host,host.dataset.playerId,host.dataset.teamId,host.dataset.tournamentId,Number(host.dataset.cardIndex||1));
+      }else{
+        host.innerHTML='<div class="empty">تعذر تحميل بطاقة اللاعب الآن.</div>';
+      }
+    });
   }
 
   function renderSearchedPlayerProfile(playerId,teamId,tournamentId){
@@ -21007,7 +21023,7 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
     }catch(e){}
     return registered.size;
   }
-  function renderCards(box,players,team,tournament){
+  function renderCards(box,players,team,tournament,options){
     if(!box)return;
     if(!players.length){box.innerHTML='<div class="empty">لا يوجد لاعبون مسجلون في '+E(team?.name||'الفريق')+'</div>';return;}
     const canEdit=typeof hasPermission==='function'&&hasPermission('players');
@@ -21028,9 +21044,11 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
       const awardCount=manualLabels.length+st.awards;
       const award=manualLabels.map(x=>'<span class="ppc-award-chip">🏅 '+E(x)+'</span>').join('')+(st.awards?'<span class="ppc-award-chip">⭐ أفضل لاعب في المباراة × '+st.awards+'</span>':'');
       const awardContent=award||'<span class="ppc-award-empty">لا توجد جوائز فردية مسجلة بعد</span>';
-      return '<article class="ppc-card"><div class="ppc-hero"><div class="ppc-topline"><span class="ppc-index">بطاقة لاعب '+(i+1)+'</span>'+teamBrand+'<span class="ppc-number-wrap"><b class="ppc-number">'+E(shirtNumber||'—')+'</b><small>رقم القميص</small></span></div><div class="ppc-main">'+avatar(p)+'<div class="ppc-copy"><h4>'+E(p.name||'لاعب')+'</h4><div class="ppc-team">'+E(position)+'</div><div class="ppc-tour">🏆 '+E(tournament.name||tournament.title||'البطولة')+'</div></div></div></div><div class="ppc-body"><div class="ppc-stats"><div class="ppc-stat goals"><strong>'+st.goals+'</strong><span>الأهداف</span></div><div class="ppc-stat yellow"><strong>'+st.yellow+'</strong><span>صفراء</span></div><div class="ppc-stat red"><strong>'+st.red+'</strong><span>حمراء</span></div><div class="ppc-stat awards"><strong>'+awardCount+'</strong><span>الجوائز</span></div><div class="ppc-stat tournaments" title="يُحتسب اللاعب مشاركًا بمجرد تسجيل اسمه ضمن فريق في البطولة"><strong>'+tournamentsPlayed+'</strong><span>البطولات التي شارك فيها</span></div></div><div class="ppc-awards"><b>🏅 الجوائز الفردية</b>'+awardContent+'</div>'+actions+'</div><div class="ppc-foot">المنصة الرياضية · الأهداف والبطاقات من كشوفات المباريات</div></article>';
+      const displayIndex=Number.isFinite(Number(options?.indexStart))?Math.max(1,Number(options.indexStart)+i):i+1;
+      return '<article class="ppc-card"><div class="ppc-hero"><div class="ppc-topline"><span class="ppc-index">بطاقة لاعب '+displayIndex+'</span>'+teamBrand+'<span class="ppc-number-wrap"><b class="ppc-number">'+E(shirtNumber||'—')+'</b><small>رقم القميص</small></span></div><div class="ppc-main">'+avatar(p)+'<div class="ppc-copy"><h4>'+E(p.name||'لاعب')+'</h4><div class="ppc-team">'+E(position)+'</div><div class="ppc-tour">🏆 '+E(tournament.name||tournament.title||'البطولة')+'</div></div></div></div><div class="ppc-body"><div class="ppc-stats"><div class="ppc-stat goals"><strong>'+st.goals+'</strong><span>الأهداف</span></div><div class="ppc-stat yellow"><strong>'+st.yellow+'</strong><span>صفراء</span></div><div class="ppc-stat red"><strong>'+st.red+'</strong><span>حمراء</span></div><div class="ppc-stat awards"><strong>'+awardCount+'</strong><span>الجوائز</span></div><div class="ppc-stat tournaments" title="يُحتسب اللاعب مشاركًا بمجرد تسجيل اسمه ضمن فريق في البطولة"><strong>'+tournamentsPlayed+'</strong><span>البطولات التي شارك فيها</span></div></div><div class="ppc-awards"><b>🏅 الجوائز الفردية</b>'+awardContent+'</div>'+actions+'</div><div class="ppc-foot">المنصة الرياضية · الأهداف والبطاقات من كشوفات المباريات</div></article>';
     }).join('');
-    box.innerHTML='<div class="players-profile-summary"><span>⚽ مجموع أهداف '+E(team.name||'الفريق')+'</span><strong>'+total+'</strong><span>'+players.length+' لاعب</span></div><div class="players-profile-grid">'+cards+'</div>';
+    const summary=options?.showSummary===false?'':'<div class="players-profile-summary"><span>⚽ مجموع أهداف '+E(team.name||'الفريق')+'</span><strong>'+total+'</strong><span>'+players.length+' لاعب</span></div>';
+    box.innerHTML=summary+'<div class="players-profile-grid">'+cards+'</div>';
   }
   window.renderPlayerProfileCards=function(box,teamId,tourId){
     const target=typeof box==='string'?document.getElementById(box):box;
@@ -21040,6 +21058,15 @@ body>header #platformDescriptionText{max-width:100%!important;min-width:0!import
     if(!team||!tour){target.innerHTML='<div class="empty">اختر البطولة والفريق أولاً لعرض بطاقات اللاعبين.</div>';return;}
     const players=A(window.db?.players).filter(p=>S(p.teamId)===S(team.id));
     renderCards(target,players,team,tour);
+  };
+  window.renderSearchedPlayerCard=function(box,playerId,teamId,tourId,index){
+    const target=typeof box==='string'?document.getElementById(box):box;
+    if(!target)return;
+    const team=A(window.db?.teams).find(t=>S(t.id)===S(teamId)&&S(t.tournamentId)===S(tourId));
+    const tour=A(window.db?.tournaments).find(t=>S(t.id)===S(tourId));
+    const player=A(window.db?.players).find(p=>S(p.id)===S(playerId)&&S(p.teamId)===S(teamId));
+    if(!team||!tour||!player){target.innerHTML='<div class="empty">تعذر العثور على بطاقة اللاعب ضمن الفريق والبطولة المحددين.</div>';return;}
+    renderCards(target,[player],team,tour,{showSummary:false,indexStart:Number(index)||1});
   };
   window.openPlayerProfileEditor=function(id){
     const p=A(window.db?.players).find(x=>S(x.id)===S(id));
