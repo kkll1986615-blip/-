@@ -9556,26 +9556,71 @@ function nextNo(tid){return sheetsForTournament(tid).length+1}
 window.__manarKashofatNumberForMatch=function(matchId,tid){return sheetNumberFor(matchId,tid)};
 function teamId(m,side){return S(side==='home'?(m?.home??m?.homeTeamId??m?.homeTeam):(m?.away??m?.awayTeamId??m?.awayTeam))}
 function teamPlayers(id){return players().filter(p=>playerTeamId(p)===S(id))}
+function playerIdOf(p){return S(p?.id??p?.playerId??p?.playerID??p?.player_id??'')}
+function playerOptionLabel(p){const number=S(p?.number??p?.shirtNumber??p?.jerseyNumber??p?.playerNumber??'');return (number?number+' — ':'')+(playerDisplayName(p)||pName(playerIdOf(p)))}
+function playerMatchesSearch(p,term){if(!term)return true;const q=S(term).trim().toLocaleLowerCase();return playerDisplayName(p).toLocaleLowerCase().includes(q)||S(p?.number??p?.shirtNumber??p?.jerseyNumber??p?.playerNumber??'').toLocaleLowerCase().includes(q)}
+function refreshSearchablePlayerSelect(sel){
+ if(!sel)return;
+ const list=A(sel.__ksPlayerList),term=S(sel.__ksSearchInput?.value||'').trim(),keep=S(sel.value||sel.__ksSelectedValue||'');
+ const filtered=list.filter(p=>playerMatchesSearch(p,term)||playerIdOf(p)===keep);
+ const placeholder=sel.__ksPlayerPlaceholder||'اختر اللاعب';
+ sel.innerHTML='<option value="">'+esc(placeholder)+'</option>'+filtered.map(p=>'<option value="'+esc(playerIdOf(p))+'">'+esc(playerOptionLabel(p))+'</option>').join('');
+ sel.disabled=!list.length;
+ if(keep&&[...sel.options].some(o=>o.value===keep))sel.value=keep;else if(keep)sel.value='';
+}
+function ensureSearchablePlayerSelect(sel,list,placeholder,selectedValue='',resetSearch=false){
+ if(!sel)return;
+ sel.__ksPlayerList=A(list);sel.__ksPlayerPlaceholder=placeholder||'اختر اللاعب';
+ let wrap=sel.parentElement?.classList.contains('ks-player-picker')?sel.parentElement:null;
+ if(!wrap){wrap=document.createElement('div');wrap.className='ks-player-picker';sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);}
+ let tools=wrap.querySelector('.ks-player-search-tools');
+ if(!tools){
+  tools=document.createElement('div');tools.className='ks-player-search-tools';
+  const button=document.createElement('button');button.type='button';button.className='ks-player-search-toggle';button.textContent='🔎 بحث عن لاعب';
+  const input=document.createElement('input');input.type='search';input.className='ks-player-search-input';input.placeholder='اكتب اسم اللاعب أو رقم القميص';input.autocomplete='off';input.hidden=true;
+  tools.append(button,input);wrap.insertBefore(tools,sel);
+  button.addEventListener('click',()=>{
+   input.hidden=!input.hidden;
+   if(input.hidden){input.value='';sel.__ksSelectedValue=S(sel.value||'');refreshSearchablePlayerSelect(sel);button.textContent='🔎 بحث عن لاعب';}
+   else{button.textContent='✖ إغلاق البحث';input.focus();}
+  });
+  input.addEventListener('input',()=>{sel.__ksSelectedValue=S(sel.value||'');refreshSearchablePlayerSelect(sel)});
+  sel.addEventListener('change',()=>{sel.__ksSelectedValue=S(sel.value||'')});
+  sel.__ksSearchInput=input;
+ }
+ if(resetSearch&&sel.__ksSearchInput){sel.__ksSearchInput.value='';sel.__ksSearchInput.hidden=true;sel.__ksSelectedValue=S(selectedValue||'');if(!selectedValue)sel.value='';const b=tools.querySelector('button');if(b)b.textContent='🔎 بحث عن لاعب';}
+ if(selectedValue!==undefined&&selectedValue!==null&&S(selectedValue)!=='')sel.__ksSelectedValue=S(selectedValue);
+ else if(!sel.__ksSelectedValue)sel.__ksSelectedValue=S(sel.value||'');
+ refreshSearchablePlayerSelect(sel);
+}
+function ensureBestPlayerSearchToggle(){
+ const search=$('ksBestPlayerSearch');if(!search||search.dataset.ksToggleReady==='1')return;
+ const wrap=document.createElement('div');wrap.className='ks-best-player-search-wrap';search.parentNode.insertBefore(wrap,search);wrap.appendChild(search);
+ const button=document.createElement('button');button.type='button';button.className='ks-player-search-toggle';button.textContent='🔎 بحث عن لاعب';wrap.insertBefore(button,search);
+ search.hidden=true;search.dataset.ksToggleReady='1';
+ button.addEventListener('click',()=>{
+  search.hidden=!search.hidden;
+  if(search.hidden){search.value='';button.textContent='🔎 بحث عن لاعب';fillBestPlayerOptions(S($('ksBestPlayerTeam')?.value),S($('ksBestPlayer')?.value));}
+  else{button.textContent='✖ إغلاق البحث';search.focus();}
+ });
+}
 function fillBestPlayerOptions(teamIdValue,selectedPlayerId=''){
  const team=S(teamIdValue),search=$('ksBestPlayerSearch'),playerSelect=$('ksBestPlayer');
  if(!playerSelect)return;
  const term=S(search?.value||'').trim().toLocaleLowerCase();
  if(search)search.disabled=!team;
  const list=team?teamPlayers(team):[];
- const filtered=list.filter(p=>{
-  if(!term)return true;
-  const name=playerDisplayName(p).toLocaleLowerCase();
-  const number=S(p?.number??p?.shirtNumber??p?.jerseyNumber??p?.playerNumber??'').toLocaleLowerCase();
-  return name.includes(term)||number.includes(term);
- });
+ const keep=S(selectedPlayerId||playerSelect.value||'');
+ const filtered=list.filter(p=>playerMatchesSearch(p,term)||playerIdOf(p)===keep);
  playerSelect.innerHTML=(team?'<option value="">اختر أفضل لاعب من هذا الفريق</option>':'<option value="">اختر الفريق أولاً</option>')+
-  filtered.map(p=>{const id=S(p.id??p.playerId??p.playerID??p.player_id);const number=S(p.number??p.shirtNumber??p.jerseyNumber??p.playerNumber??'');return '<option value="'+esc(id)+'">'+(number?esc(number)+' — ':'')+esc(playerDisplayName(p))+'</option>'}).join('');
- playerSelect.disabled=!team||!filtered.length;
- if(selectedPlayerId&&[...playerSelect.options].some(o=>o.value===S(selectedPlayerId)))playerSelect.value=S(selectedPlayerId);
+  filtered.map(p=>'<option value="'+esc(playerIdOf(p))+'">'+esc(playerOptionLabel(p))+'</option>').join('');
+ playerSelect.disabled=!team||!list.length;
+ if(keep&&[...playerSelect.options].some(o=>o.value===keep))playerSelect.value=keep;
 }
 function setupBestPlayerSelectors(m,saved){
  const teamSelect=$('ksBestPlayerTeam'),search=$('ksBestPlayerSearch'),playerSelect=$('ksBestPlayer');
  if(!teamSelect||!search||!playerSelect)return;
+ ensureBestPlayerSearchToggle();
  const home=S(teamId(m,'home')),away=S(teamId(m,'away'));
  const teamOptions=[[home,tName(home)],[away,tName(away)]];
  teamSelect.innerHTML='<option value="">اختر الفريق</option>'+teamOptions.filter((x,i)=>x[0]&&teamOptions.findIndex(y=>y[0]===x[0])===i).map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('');
@@ -9588,7 +9633,8 @@ function setupBestPlayerSelectors(m,saved){
  if(!teamOptions.some(x=>x[0]===savedTeam))savedTeam=playerTeamId(savedPlayer);
  if(!teamOptions.some(x=>x[0]===savedTeam))savedTeam='';
  teamSelect.value=savedTeam;
- search.value='';
+ search.value='';search.hidden=true;
+ const searchToggle=search.parentElement?.querySelector('.ks-player-search-toggle');if(searchToggle)searchToggle.textContent='🔎 بحث عن لاعب';
  fillBestPlayerOptions(savedTeam,savedId);
  if(!savedTeam){playerSelect.innerHTML='<option value="">اختر الفريق أولاً</option>';playerSelect.disabled=true;}
 }
@@ -9605,17 +9651,13 @@ function fillMatches(){const s=$('ksMatch'),tid=S($('ksTournament')?.value);if(!
 function renderPending(){const b=$('ksPending'),tid=S($('ksTournament')?.value);if(!b)return;if(!tid){b.innerHTML='<div class="ks-empty">🏆 اختر البطولة لعرض المباريات المنتهية التي تحتاج إلى كشف.</div>';return}const saved=new Set(rows().map(s=>S(s.matchId)));const list=matches().map((m,i)=>({m,i})).filter(x=>finished(x.m)&&tourId(x.m)===tid&&!saved.has(mid(x.m,x.i)));if(!list.length){b.innerHTML='<div class="ks-empty">✅ لا توجد مباريات منتهية بانتظار إنشاء كشف.</div>';return}b.innerHTML=list.map(x=>'<div class="ks-match-card"><div class="ks-match-title">'+esc(tName(teamId(x.m,'home')))+' <b>'+Number(x.m.hg??x.m.homeGoals??x.m.homeScore??0)+' — '+Number(x.m.ag??x.m.awayGoals??x.m.awayScore??0)+'</b> '+esc(tName(teamId(x.m,'away')))+'</div><div class="ks-meta"><span>📅 '+esc(x.m.date||'—')+'</span><span>⏰ '+esc(x.m.time||'—')+'</span><span>🏟️ '+esc(x.m.stadium||'—')+'</span></div>'+(canManage()?'<button class="btn blue" type="button" data-ks-open="'+esc(mid(x.m,x.i))+'">➕ إنشاء الكشف</button>':'')+'</div>').join('')}
 let active='',cards=[],editing=false;
 function renderTeams(m,saved){const h=teamId(m,'home'),a=teamId(m,'away'),sel=$('ksCardTeam');sel.innerHTML='<option value="">اختر الفريق</option>'+[[h,tName(h)],[a,tName(a)]].map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('');sel.value=S(saved?.cards?.[0]?.teamId||'');renderPlayers()}
-function renderPlayers(){const tid=S($('ksCardTeam')?.value),sel=$('ksCardPlayer');if(!sel)return;sel.innerHTML='<option value="">اختر اللاعب</option>'+teamPlayers(tid).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.number?p.number+' ':'')+esc(pName(p.id??p.playerId??p.playerID??p.player_id))+'</option>').join('');sel.disabled=!tid}
+function renderPlayers(){const tid=S($('ksCardTeam')?.value),sel=$('ksCardPlayer');if(!sel)return;const list=tid?teamPlayers(tid):[];ensureSearchablePlayerSelect(sel,list,'اختر اللاعب','',true);sel.disabled=!tid||!list.length}
 function fillGoalkeeperSelectors(m,saved){
  const homeId=S(teamId(m,'home')),awayId=S(teamId(m,'away'));
  const fill=(id,tid,current)=>{
    const sel=$(id);if(!sel)return;
    const list=teamPlayers(tid);
-   sel.innerHTML='<option value="">اختر الحارس الذي شارك فعلياً</option>'+list.map(p=>{
-     const pid=S(p.id??p.playerId??p.playerID??p.player_id);
-     return '<option value="'+esc(pid)+'">'+esc(p.number?p.number+' — ':'')+esc(pName(pid))+'</option>';
-   }).join('');
-   if(current && [...sel.options].some(o=>o.value===S(current)))sel.value=S(current);
+   ensureSearchablePlayerSelect(sel,list,'اختر الحارس الذي شارك فعلياً',current||'',true);
  };
  let legacyHome='',legacyAway='';
  if(saved?.goalkeeperId){
@@ -9654,7 +9696,7 @@ function renderCards(){
  if(other.length){html+='<div class="ks-card-team-panel ks-card-unassigned-panel"><b class="ks-card-team-title">⚪ بطاقات لم يحدد فريقها</b><div class="ks-dynamic">'+other.map((entry,index)=>itemHtml(entry,index)).join('')+'</div></div>';}
  box.innerHTML=html;
 }
-function renderGoals(saved){const m=matches().find((x,i)=>mid(x,i)===active),hg=Number($('ksHomeScore').value)||0,ag=Number($('ksAwayScore').value)||0;const make=(box,side,n,vals,tid)=>{const b=$(box);b.innerHTML='';const ps=teamPlayers(tid);for(let i=0;i<n;i++){const row=document.createElement('div');row.className='ks-scorer';row.innerHTML='<span>'+(i+1)+'</span><select><option value="">اختر مسجل الهدف</option>'+ps.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.number?p.number+' ':'')+esc(pName(p.id??p.playerId??p.playerID??p.player_id))+'</option>').join('')+'</select>';b.appendChild(row);if(vals?.[i])row.querySelector('select').value=S(vals[i])}};make('ksHomeGoals','home',hg,saved?.homeScorers,teamId(m,'home'));make('ksAwayGoals','away',ag,saved?.awayScorers,teamId(m,'away'))}
+function renderGoals(saved){const m=matches().find((x,i)=>mid(x,i)===active),hg=Number($('ksHomeScore').value)||0,ag=Number($('ksAwayScore').value)||0;const make=(box,side,n,vals,tid)=>{const b=$(box);b.innerHTML='';const ps=teamPlayers(tid);for(let i=0;i<n;i++){const row=document.createElement('div');row.className='ks-scorer';const num=document.createElement('span');num.textContent=String(i+1);const sel=document.createElement('select');row.append(num,sel);ensureSearchablePlayerSelect(sel,ps,'اختر مسجل الهدف',vals?.[i]||'',true);b.appendChild(row)}};make('ksHomeGoals','home',hg,saved?.homeScorers,teamId(m,'home'));make('ksAwayGoals','away',ag,saved?.awayScorers,teamId(m,'away'))}
 function open(id){if(!canManage())return alert('التعديل متاح للمدير أو من يملك صلاحية كشوفات المباريات.');const m=matches().find((x,i)=>mid(x,i)===S(id));if(!m)return alert('لم يتم العثور على المباراة.');active=S(id);const sh=findSheet(id);fillWithdrawnTeamOptions(m);setAdminDecisionMode(!!sh?.administrativeDecision,sh?.decisionTeamId||sh?.withdrawnTeamId||'');const decisionTypeSelect=$('ksDecisionType');if(decisionTypeSelect)decisionTypeSelect.value=sh?.decisionType||'withdrawal';editing=!!sh;cards=A(sh?.cards).map(c=>({...c}));$('ksEditorTitle').textContent=sh?'✏️ تعديل كشف المباراة':'📝 إنشاء كشف المباراة';$('ksNumber').textContent='رقم الكشف: '+String(sheetNumberFor(active,tourId(m))).padStart(2,'0');$('ksEditor').style.display='block';$('ksMatchInfo').innerHTML=esc(tName(teamId(m,'home')))+' <b> '+Number(sh?.homeScore??m.hg??m.homeGoals??0)+' — '+Number(sh?.awayScore??m.ag??m.awayGoals??0)+' </b> '+esc(tName(teamId(m,'away')))+'<div class="ks-meta">📅 '+esc(m.date||'—')+' &nbsp; ⏰ '+esc(m.time||'—')+'</div>';$('ksHomeLabel').textContent=tName(teamId(m,'home'));$('ksAwayLabel').textContent=tName(teamId(m,'away'));$('ksHomeGoalsTitle').textContent='⚽ أهداف '+tName(teamId(m,'home'));$('ksAwayGoalsTitle').textContent='⚽ أهداف '+tName(teamId(m,'away'));$('ksHomeScore').value=sh?.homeScore??m.hg??m.homeGoals??0;$('ksAwayScore').value=sh?.awayScore??m.ag??m.awayGoals??0;const sw=$('ksShootoutWrap');if(sw){sw.style.display=isKnockoutMatch(m)?'block':'none';$('ksShootoutHome').value=sh?.shootoutHome??m.shootoutHome??'';$('ksShootoutAway').value=sh?.shootoutAway??m.shootoutAway??'';$('ksShootoutHomeLabel').textContent='ركلات '+tName(teamId(m,'home'));$('ksShootoutAwayLabel').textContent='ركلات '+tName(teamId(m,'away'));}renderGoals(sh);fillGoalkeeperSelectors(m,sh);setupBestPlayerSelectors(m,sh);fillRefs(sh);$('ksSupervisor').value=S(sh?.supervisor);$('ksPenYes').value=Number(sh?.penalties||0)>0?'yes':'no';$('ksPenalties').value=Number(sh?.penalties||0);renderTeams(m,sh);renderCards();$('ksStatus').classList.remove('show');$('ksEditor').scrollIntoView({behavior:'smooth',block:'start'})}
 async function imageData(){
  const f=$('ksImage')?.files?.[0];if(!f)return '';
@@ -26147,6 +26189,21 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
 </style>
 
 
+
+<style id="kashofat-player-search-controls-style">
+#matchSheetsSection .ks-player-picker{display:flex!important;flex-direction:column!important;gap:6px!important;width:100%!important;min-width:0!important;}
+#matchSheetsSection .ks-player-search-tools{display:flex!important;align-items:center!important;gap:6px!important;width:100%!important;min-width:0!important;}
+#matchSheetsSection .ks-player-search-toggle{flex:0 0 auto!important;border:0!important;border-radius:9px!important;padding:7px 11px!important;min-height:35px!important;background:linear-gradient(135deg,#1769aa,#7048e8)!important;color:#fff!important;font-size:11px!important;font-weight:900!important;box-shadow:0 3px 9px rgba(23,105,170,.17)!important;white-space:nowrap!important;}
+#matchSheetsSection .ks-player-search-input{flex:1 1 auto!important;width:100%!important;min-width:0!important;min-height:37px!important;padding:7px 10px!important;border:1px solid #b9d5ec!important;border-radius:9px!important;background:#f8fbff!important;font-size:12px!important;}
+#matchSheetsSection .ks-player-search-input[hidden],#matchSheetsSection #ksBestPlayerSearch[hidden]{display:none!important;}
+#matchSheetsSection .ks-player-picker>select{width:100%!important;min-width:0!important;}
+#matchSheetsSection .ks-scorer .ks-player-picker{grid-column:2;}
+#matchSheetsSection .ks-card-entry .ks-player-picker{min-width:0!important;}
+#matchSheetsSection .ks-goalkeeper-step .ks-player-picker{margin-top:2px!important;}
+#matchSheetsSection .ks-best-player-search-wrap{display:flex;flex-direction:column;gap:6px;min-width:0;}
+#matchSheetsSection .ks-best-player-search-wrap .ks-player-search-toggle{align-self:flex-start;}
+@media(max-width:700px){#matchSheetsSection .ks-player-search-tools{flex-wrap:wrap!important;}#matchSheetsSection .ks-player-search-input{flex-basis:100%!important;}#matchSheetsSection .ks-scorer{grid-template-columns:27px minmax(0,1fr)!important;}}
+</style>
 </body></html>
 
 <style id="challenge-progress-ultra-compact-20261209">
