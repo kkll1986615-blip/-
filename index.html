@@ -25118,6 +25118,7 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
 #matchSheetsSection #ksBestPlayerSearch:disabled,#matchSheetsSection #ksBestPlayer:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed;}
 #matchSheetsSection #ksBestPlayerTeam,#matchSheetsSection #ksBestPlayerSearch,#matchSheetsSection #ksBestPlayer{min-height:45px;}
 </style>
+
 </body>
 </html>
 
@@ -26204,6 +26205,179 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
 #matchSheetsSection .ks-best-player-search-wrap .ks-player-search-toggle{align-self:flex-start;}
 @media(max-width:700px){#matchSheetsSection .ks-player-search-tools{flex-wrap:wrap!important;}#matchSheetsSection .ks-player-search-input{flex-basis:100%!important;}#matchSheetsSection .ks-scorer{grid-template-columns:27px minmax(0,1fr)!important;}}
 </style>
+<style id="kashofat-live-player-search-style">
+/* بحث فوري مستقل داخل قسم الكشوفات فقط */
+#matchSheetsSection .ks-live-player-search{position:relative;display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;margin:5px 0 8px;z-index:12}
+#matchSheetsSection .ks-live-player-search input{width:100%;min-height:42px;padding:10px 12px!important;border:1.5px solid #86b9a5!important;border-radius:11px!important;background:#fff!important;color:#17352b!important;box-shadow:0 2px 8px #075f4510!important}
+#matchSheetsSection .ks-live-player-search input:focus{border-color:#0a9467!important;box-shadow:0 0 0 3px #0a94671c!important;outline:none!important}
+#matchSheetsSection .ks-live-player-results{display:none;width:100%;max-height:230px;overflow:auto;padding:5px;border:1px solid #cfe2d8;border-radius:12px;background:#fff;box-shadow:0 8px 22px #143d2e20}
+#matchSheetsSection .ks-live-player-results.is-open{display:block}
+#matchSheetsSection .ks-live-player-result{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 11px;margin:2px 0;border:0;border-radius:9px;background:#f6fbf8;color:#17352b;text-align:right;font:inherit;cursor:pointer}
+#matchSheetsSection .ks-live-player-result:hover,#matchSheetsSection .ks-live-player-result:focus{background:#e3f5ec;outline:2px solid #79c6a5}
+#matchSheetsSection .ks-live-player-result b{font-size:14px}
+#matchSheetsSection .ks-live-player-result small{color:#527568;font-size:11px;white-space:nowrap}
+#matchSheetsSection .ks-live-player-empty{padding:10px;text-align:center;color:#718096;font-size:12px}
+#matchSheetsSection .ks-player-picker>select,
+#matchSheetsSection #ksBestPlayer{display:none!important}
+#matchSheetsSection .ks-player-search-tools,
+#matchSheetsSection .ks-best-player-search-wrap>.ks-player-search-toggle{display:none!important}
+#matchSheetsSection .ks-best-player-search-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+@media(max-width:600px){#matchSheetsSection .ks-live-player-results{max-height:190px}#matchSheetsSection .ks-live-player-result{padding:9px}}
+</style>
+<script id="kashofat-live-player-search-v1">
+(function(){
+ 'use strict';
+ const section=document.getElementById('matchSheetsSection');
+ if(!section)return;
+ const byId=id=>document.getElementById(id);
+ const txt=v=>String(v??'');
+ const escLive=v=>txt(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+ const dbNow=()=>window.db||{};
+ const allPlayers=()=>Array.isArray(dbNow().players)?dbNow().players:[];
+ const playerId=p=>txt(p?.id??p?.playerId??p?.playerID??p?.player_id??'');
+ const playerName=p=>[p?.name,p?.fullName,p?.playerName,p?.player_name,p?.nameAr,p?.playerNameAr].map(txt).map(x=>x.trim()).find(Boolean)||'';
+ const playerTeam=p=>{
+  let v=p?.teamId??p?.teamID??p?.team_id??p?.team??'';
+  if(v&&typeof v==='object')v=v.id??v.teamId??v.teamID??v.team_id??v.name??'';
+  const t=(Array.isArray(dbNow().teams)?dbNow().teams:[]).find(x=>txt(x?.name)===txt(v));
+  return txt(t?.id??v);
+ };
+ const shirt=p=>txt(p?.number??p?.shirtNumber??p?.jerseyNumber??p?.playerNumber??'').trim();
+ const label=p=>(shirt(p)?shirt(p)+' — ':'')+playerName(p);
+ const norm=v=>txt(v).normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').toLocaleLowerCase().trim();
+ const teamName=id=>{
+  const t=(Array.isArray(dbNow().teams)?dbNow().teams:[]).find(x=>txt(x?.id)===txt(id));
+  return txt(t?.name||'');
+ };
+ const matchTeamIds=()=>{
+  const teamSel=byId('ksCardTeam')||byId('ksBestPlayerTeam');
+  return teamSel?[...teamSel.options].map(o=>txt(o.value)).filter(Boolean):[];
+ };
+ const matchPlayers=()=>{const allowed=new Set(matchTeamIds());return allPlayers().filter(p=>allowed.has(playerTeam(p)));};
+ function showResults(box,items,term,onPick){
+  if(!box)return;
+  const q=norm(term);
+  if(!q){box.innerHTML='';box.classList.remove('is-open');return;}
+  const ranked=items.map(p=>({p,n:norm(playerName(p)),num:norm(shirt(p))}))
+   .filter(x=>x.n.includes(q)||x.num.includes(q))
+   .sort((a,b)=>{
+    const aStart=a.n.startsWith(q)||a.num.startsWith(q),bStart=b.n.startsWith(q)||b.num.startsWith(q);
+    return Number(bStart)-Number(aStart)||a.n.localeCompare(b.n,'ar');
+   }).slice(0,12);
+  if(!ranked.length){box.innerHTML='<div class="ks-live-player-empty">لا توجد نتائج مطابقة لهذا الاسم.</div>';box.classList.add('is-open');return;}
+  box.innerHTML=ranked.map((x,i)=>{
+   const team=teamName(playerTeam(x.p));
+   return '<button type="button" class="ks-live-player-result" data-live-player-index="'+i+'"><b>'+escLive(label(x.p))+'</b><small>'+escLive(team)+'</small></button>';
+  }).join('');
+  box.__liveItems=ranked.map(x=>x.p);
+  box.classList.add('is-open');
+  box.querySelectorAll('[data-live-player-index]').forEach(btn=>btn.addEventListener('click',()=>{
+   const p=box.__liveItems?.[Number(btn.dataset.livePlayerIndex)];if(p)onPick(p);
+  }));
+ }
+ function ensureSelectSearch(sel){
+  if(!sel||!sel.isConnected||sel.dataset.liveSearchReady==='1')return;
+  let host=sel.parentElement;
+  if(!host)return;
+  if(!host.classList.contains('ks-player-picker')){
+   const wrap=document.createElement('div');wrap.className='ks-player-picker';
+   sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);host=wrap;
+  }
+  const tools=host.querySelector('.ks-player-search-tools');if(tools)tools.style.display='none';
+  const shell=document.createElement('div');shell.className='ks-live-player-search';
+  const input=document.createElement('input');input.type='search';input.autocomplete='off';input.spellcheck=false;
+  input.placeholder=sel.id==='ksCardPlayer'?'🔎 اكتب أول حرف للبحث عن لاعب (يُحدد الفريق تلقائياً)':
+   (sel.id==='ksHomeGoalkeeper'||sel.id==='ksAwayGoalkeeper'?'🔎 اكتب أول حرف للبحث عن الحارس':'🔎 اكتب أول حرف للبحث عن مسجل الهدف');
+  input.setAttribute('aria-label',input.placeholder);
+  const results=document.createElement('div');results.className='ks-live-player-results';results.setAttribute('role','listbox');
+  shell.append(input,results);host.insertBefore(shell,host.firstChild);
+  sel.dataset.liveSearchReady='1';sel.style.display='none';
+  const getList=()=>sel.id==='ksCardPlayer'?matchPlayers():(Array.isArray(sel.__ksPlayerList)?sel.__ksPlayerList:[]);
+  const pick=p=>{
+   if(sel.id==='ksCardPlayer'){
+    const teamSel=byId('ksCardTeam'),tid=playerTeam(p);
+    if(!teamSel||!matchTeamIds().includes(tid))return;
+    teamSel.value=tid;teamSel.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+   const list=sel.id==='ksCardPlayer'?(Array.isArray(sel.__ksPlayerList)?sel.__ksPlayerList:getList()):getList();
+   sel.innerHTML='<option value="">'+escLive(sel.__ksPlayerPlaceholder||'اختر اللاعب')+'</option>'+list.map(x=>'<option value="'+escLive(playerId(x))+'">'+escLive(label(x))+'</option>').join('');
+   const id=playerId(p);
+   if(![...sel.options].some(o=>o.value===id))return;
+   sel.value=id;sel.__ksSelectedValue=id;
+   input.value=label(p);input.dataset.chosenId=id;
+   results.classList.remove('is-open');results.innerHTML='';
+   sel.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  input.addEventListener('input',()=>{
+   input.dataset.chosenId='';
+   if(sel.value){sel.value='';sel.__ksSelectedValue='';}
+   showResults(results,getList(),input.value,pick);
+  });
+  input.addEventListener('focus',()=>{if(input.dataset.chosenId)input.select();});
+  sel.addEventListener('change',()=>{
+   const p=getList().find(x=>playerId(x)===txt(sel.value));
+   if(p){input.value=label(p);input.dataset.chosenId=playerId(p);}
+  });
+  sel.__liveSearchRefresh=()=>{
+   const list=getList(),signature=list.map(playerId).join('|');
+   if(sel.__liveListSignature!==undefined&&sel.__liveListSignature!==signature){input.value='';input.dataset.chosenId='';results.innerHTML='';results.classList.remove('is-open');}
+   sel.__liveListSignature=signature;
+   if(!sel.value&&input.dataset.chosenId){input.value='';input.dataset.chosenId='';results.innerHTML='';results.classList.remove('is-open');}
+   const chosen=list.find(x=>playerId(x)===txt(sel.value));
+   input.disabled=!list.length;
+   if(chosen){input.value=label(chosen);input.dataset.chosenId=playerId(chosen);}
+  };
+  if(sel.__liveSearchRefresh)sel.__liveSearchRefresh();
+ }
+ function ensureBestPlayerSearch(){
+  const input=byId('ksBestPlayerSearch'),teamSel=byId('ksBestPlayerTeam'),sel=byId('ksBestPlayer');
+  if(!input||!teamSel||!sel)return;
+  const wrap=input.parentElement;
+  if(!wrap)return;
+  const toggle=wrap.querySelector('.ks-player-search-toggle');if(toggle)toggle.style.display='none';
+  input.hidden=false;input.style.display='block';input.placeholder='🔎 اكتب أول حرف للبحث عن أفضل لاعب';
+  const bestHelp=input.closest('.ks-step')?.querySelector('small');
+  const bestHelpText='ابحث بين لاعبي الفريقين بكتابة أول حرف؛ عند اختيار الاسم سيُحدد الفريق تلقائياً.';
+  if(bestHelp&&bestHelp.textContent!==bestHelpText)bestHelp.textContent=bestHelpText;
+  const keeperHelp=section.querySelector('.goalkeeper-one-note');
+  const keeperHelpText='اكتب أول حرف من اسم الحارس في حقل البحث الخاص بكل فريق، ثم اختر الحارس الذي شارك فعلياً من النتائج الظاهرة أسفل البحث.';
+  if(keeperHelp&&keeperHelp.textContent!==keeperHelpText)keeperHelp.textContent=keeperHelpText;
+  let box=wrap.querySelector('.ks-live-player-results');
+  if(!box){box=document.createElement('div');box.className='ks-live-player-results';box.setAttribute('role','listbox');input.insertAdjacentElement('afterend',box);}
+  input.disabled=!matchTeamIds().length;
+  if(input.dataset.liveSearchReady==='1')return;
+  input.dataset.liveSearchReady='1';
+  const list=()=>matchPlayers();
+  const pick=p=>{
+   const tid=playerTeam(p),id=playerId(p);
+   if(!matchTeamIds().includes(tid))return;
+   teamSel.value=tid;teamSel.dispatchEvent(new Event('change',{bubbles:true}));
+   const arr=allPlayers().filter(x=>playerTeam(x)===tid);
+   sel.innerHTML='<option value="">اختر أفضل لاعب من هذا الفريق</option>'+arr.map(x=>'<option value="'+escLive(playerId(x))+'">'+escLive(label(x))+'</option>').join('');
+   sel.disabled=!arr.length;sel.value=id;
+   input.value=label(p);input.dataset.chosenId=id;box.classList.remove('is-open');box.innerHTML='';
+  };
+  input.addEventListener('input',()=>{
+   input.disabled=!matchTeamIds().length;
+   input.dataset.chosenId='';
+   if(sel.value)sel.value='';
+   showResults(box,list(),input.value,pick);
+  });
+  teamSel.addEventListener('change',()=>{
+   input.value='';input.dataset.chosenId='';input.disabled=!matchTeamIds().length;box.classList.remove('is-open');box.innerHTML='';
+  });
+ }
+ function installAll(){
+  section.querySelectorAll('#ksCardPlayer,#ksHomeGoalkeeper,#ksAwayGoalkeeper,#ksHomeGoals select,#ksAwayGoals select').forEach(ensureSelectSearch);
+  section.querySelectorAll('#ksCardPlayer,#ksHomeGoalkeeper,#ksAwayGoalkeeper,#ksHomeGoals select,#ksAwayGoals select').forEach(sel=>sel.__liveSearchRefresh?.());
+  ensureBestPlayerSearch();
+ }
+ const observer=new MutationObserver(()=>installAll());
+ observer.observe(section,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installAll,{once:true});else installAll();
+ setTimeout(installAll,250);setTimeout(installAll,900);
+})();
+</script>
 </body></html>
 
 <style id="challenge-progress-ultra-compact-20261209">
