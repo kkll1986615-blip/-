@@ -26815,3 +26815,72 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
   observer.observe(root,{childList:true,subtree:true});
 })();
 </script>
+
+<script id="auto-upcoming-matches-news-ticker-20261218">
+(function(){
+  'use strict';
+  const escText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const arr=value=>Array.isArray(value)?value:[];
+  function getDB(){return window.db||window.DB||{};}
+  function teamName(value,teams){
+    const raw=value&&typeof value==='object'?(value.id??value.teamId??value.teamID??value.name??value.teamName??''):value;
+    const team=teams.find(t=>String(t.id)===String(raw))||teams.find(t=>String(t.name||'').trim()===String(raw||'').trim());
+    return team?.name|| (value&&typeof value==='object'?(value.name??value.teamName??''):raw)||'الفريق';
+  }
+  function getTime(match){
+    const date=String(match.date??match.matchDate??match.match_date??match.dateISO??'').trim();
+    const time=String(match.time??match.matchTime??'23:59').trim();
+    if(!date)return NaN;
+    const raw=date.includes('T')?date:date+'T'+time;
+    const stamp=Date.parse(raw);
+    return Number.isFinite(stamp)?stamp:NaN;
+  }
+  function fixturesNews(){
+    const data=getDB(), teams=arr(data.teams), matches=arr(data.matches);
+    const now=Date.now(), end=now+24*60*60*1000, grace=3*60*60*1000;
+    const completed=['finished','played','ended','complete','completed','final','منتهية','منتهي','انتهت','مكتملة','مكتمل','لعبت'];
+    const scheduled=['scheduled','upcoming','pending','مجدولة','قادمة','لم تبدأ','قيد الانتظار','مؤجلة'];
+    return matches.map(m=>({m,stamp:getTime(m)})).filter(({m,stamp})=>{
+      // تبقى المباراة في شريط الأخبار حتى ثلاث ساعات بعد موعدها، ثم تختفي تلقائياً.
+      if(!Number.isFinite(stamp)||stamp<now-grace||stamp>end)return false;
+      const status=String(m.status??m.matchStatus??m.state??'').trim().toLowerCase();
+      // حالة الانتهاء لا تخفي الخبر خلال فترة السماح بعد موعد المباراة.
+      if(stamp>=now&&(completed.includes(status)||m.completed===true||m.played===true||m.isFinished===true))return false;
+      // للمباريات المستقبلية نعرض المجدولة أو الحالات غير المكتملة.
+      return stamp<now||!status||scheduled.includes(status)||!completed.includes(status);
+    }).sort((a,b)=>a.stamp-b.stamp).map(({m,stamp})=>{
+      const home=m.homeTeamId??m.home??m.homeTeam??m.homeId??m.teamHomeId??m.home_team_id;
+      const away=m.awayTeamId??m.away??m.awayTeam??m.awayId??m.teamAwayId??m.away_team_id;
+      const when=new Date(stamp).toLocaleString('ar-IQ',{weekday:'short',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',hour12:true});
+      return '⚽ المباراة: '+teamName(home,teams)+' × '+teamName(away,teams)+' — '+when;
+    });
+  }
+  function activeManualNews(){
+    try{
+      const key=window.MEDIA_KEY||'manar_media_news_v1';
+      const raw=JSON.parse(localStorage.getItem(key)||'[]');
+      const now=Date.now();
+      return arr(raw).filter(n=>n&&n.text&&(!n.startAt||Date.parse(n.startAt)<=now)&&(!n.expireAt||Date.parse(n.expireAt)>now)).map(n=>String(n.text));
+    }catch(e){return [];}
+  }
+  function paint(){
+    const fixtures=fixturesNews();
+    const combined=activeManualNews().concat(fixtures);
+    const tracks=[document.getElementById('homeNewsTrack'),document.getElementById('mediaNewsTrack')];
+    tracks.forEach(track=>{
+      if(!track)return;
+      if(!combined.length){
+        track.innerHTML='<span class="news-empty">لا توجد أخبار أو مباريات خلال الـ24 ساعة القادمة</span>';
+        track.style.animation='none';return;
+      }
+      const content=combined.map(text=>'<span class="news-ticker-item">'+escText(text)+'</span>').join('');
+      track.innerHTML=content+content;
+      track.style.animation='';
+    });
+  }
+  window.refreshUpcomingMatchesNewsTicker=paint;
+  document.addEventListener('DOMContentLoaded',()=>{paint();setInterval(paint,60000);});
+  // يتحدث الشريط أيضاً بعد عمليات العرض/المزامنة التي تعيد رسم بيانات المنصة.
+  setTimeout(paint,1800);
+})();
+</script>
