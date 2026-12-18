@@ -26852,7 +26852,7 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
       const home=m.homeTeamId??m.home??m.homeTeam??m.homeId??m.teamHomeId??m.home_team_id;
       const away=m.awayTeamId??m.away??m.awayTeam??m.awayId??m.teamAwayId??m.away_team_id;
       const when=new Date(stamp).toLocaleString('ar-IQ',{weekday:'short',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',hour12:true});
-      return '⚽ المباراة: '+teamName(home,teams)+' × '+teamName(away,teams)+' — '+when;
+      return '⚽ المباراة القادمة: '+teamName(home,teams)+' × '+teamName(away,teams)+' — '+when;
     });
   }
   function activeManualNews(){
@@ -26874,7 +26874,8 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
         track.style.animation='none';return;
       }
       const content=combined.map(text=>'<span class="news-ticker-item">'+escText(text)+'</span>').join('');
-      track.innerHTML=content+content;
+      // كرر قائمة الأخبار والمباريات عدة مرات ضمن نفس مسار الشريط حتى تستمر بالدوران مع الأخبار.
+      track.innerHTML=content+content+content;
       track.style.animation='';
     });
   }
