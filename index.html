@@ -26875,8 +26875,10 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
       }
       const content=combined.map(text=>'<span class="news-ticker-item">'+escText(text)+'</span>').join('');
       // كرر قائمة الأخبار والمباريات عدة مرات ضمن نفس مسار الشريط حتى تستمر بالدوران مع الأخبار.
-      track.innerHTML=content+content+content;
-      track.style.animation='';
+      track.innerHTML=content+content;
+      // سرعة ثابتة محسوبة: خمس ثوانٍ لكل خبر في دورة القائمة، دون تسريع مع التكرار.
+      track.style.animation='mediaTickerMove '+(combined.length*5)+'s linear infinite';
+      track.style.animationDuration=(combined.length*5)+'s';
     });
   }
   window.refreshUpcomingMatchesNewsTicker=paint;
