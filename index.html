@@ -26378,47 +26378,6 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
  setTimeout(installAll,250);setTimeout(installAll,900);
 })();
 </script>
-
-<script id="match-sheet-referee-search-enhancement">
-(function(){
-  function init(){
-    [1,2,3,4].forEach(function(n){
-      var sel=document.getElementById('ksRef'+n);
-      if(!sel||sel.dataset.searchEnhanced)return;
-      sel.dataset.searchEnhanced='1';
-      var wrap=document.createElement('div');
-      wrap.className='ks-referee-search-wrap';
-      wrap.style.cssText='display:flex;flex-direction:column;gap:6px;margin-bottom:7px';
-      var input=document.createElement('input');
-      input.type='search';input.id='ksRefSearch'+n;input.autocomplete='off';
-      input.placeholder='🔎 ابحث عن اسم الحكم أو اختر من القائمة';
-      input.setAttribute('aria-label','البحث عن اسم الحكم '+n);
-      input.style.cssText='width:100%;min-height:40px;padding:9px 11px;border:1px solid #cbd9d3;border-radius:10px';
-      sel.parentNode.insertBefore(wrap,sel);
-      wrap.appendChild(input);wrap.appendChild(sel);
-      var allOptions=[];
-      function snapshot(){allOptions=Array.from(sel.options).map(function(o){return {value:o.value,text:o.text,disabled:o.disabled};});}
-      snapshot();
-      var observer=new MutationObserver(function(){snapshot();apply(input.value);});
-      observer.observe(sel,{childList:true,subtree:false});
-      function apply(q){
-        var query=String(q||'').trim().toLocaleLowerCase('ar');
-        var chosen=sel.value;
-        var opts=query?allOptions.filter(function(o){return !o.value||o.text.toLocaleLowerCase('ar').includes(query);}):allOptions;
-        sel.innerHTML='';
-        opts.forEach(function(o){var option=document.createElement('option');option.value=o.value;option.text=o.text;option.disabled=o.disabled;sel.appendChild(option);});
-        if(opts.some(function(o){return o.value===chosen;}))sel.value=chosen;
-        else if(query&&opts.length===1&&opts[0].value)sel.value=opts[0].value;
-      }
-      input.addEventListener('input',function(){apply(input.value);});
-      input.addEventListener('change',function(){apply(input.value);});
-      sel.addEventListener('change',function(){if(sel.value){input.value=sel.options[sel.selectedIndex]?.text||'';}});
-      setTimeout(snapshot,500);
-    });
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-})();
-</script>
 </body></html>
 
 <style id="challenge-progress-ultra-compact-20261209">
