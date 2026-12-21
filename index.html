@@ -9645,7 +9645,14 @@ function finished(m){const st=S(m?.status).toLowerCase();if(['finished','ended',
 function findSheet(id){return rows().find(s=>S(s.matchId)===S(id))||null}
 function isKnockoutMatch(m){const r=S(m?.knockoutRound||m?.roundName||m?.stageName||m?.matchStage||'').trim();return ['ربع النهائي','نصف النهائي','النهائي'].includes(r)||/knockout|quarter|semi.?final|final/i.test(r)}
 function nextNo(){return rows().reduce((n,s)=>Math.max(n,Number(s.sheetNumber)||0),0)+1}
-function refs(){let r=[];try{r=JSON.parse(localStorage.getItem('manar_referees_v1')||'[]')}catch(e){}const out=[];A(r).forEach(x=>{const name=S(x?.name??x?.refereeName??x?.fullName);if(name&&!out.some(y=>y.name===name))out.push({id:S(x?.id??name),name})});return out}
+function refs(){
+ let r=[];
+ // الربط بمصدر سجل الحكام الرئيسي في المنصة، مع الاحتفاظ بالتخزين المحلي كاحتياط.
+ try{if(typeof db!=='undefined'&&Array.isArray(db.referees))r.push(...db.referees)}catch(e){}
+ try{if(typeof data==='function'){const source=data();if(Array.isArray(source))r.push(...source);else if(source&&Array.isArray(source.referees))r.push(...source.referees)}}catch(e){}
+ try{r.push(...JSON.parse(localStorage.getItem('manar_referees_v1')||'[]'))}catch(e){}
+ const out=[];A(r).forEach(x=>{const name=S(x?.name??x?.refereeName??x?.fullName);if(name&&!out.some(y=>y.name===name))out.push({id:S(x?.id??x?.refereeId??name),name})});return out
+}
 function refereeSearchKey(value){return S(value).normalize('NFKC').toLocaleLowerCase().replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()}
 function refreshRefereeSelect(index,selectedValue){
  const el=$('ksRef'+index),search=$('ksRefSearch'+index);if(!el)return;
