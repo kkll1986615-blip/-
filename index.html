@@ -5701,6 +5701,21 @@ function syncMatchStatusesFromSheets(persist){
     if(!sh)return;
     const aligned=matchSheetScoreForFixture(m,sh);
     if(!aligned)return;
+    /* عند وجود قرار إداري ونتيجة نهائية محفوظة للمباراة، لا نستبدل نتيجة المباراة
+       بنتيجة كشف قديمة؛ تبقى المباراة هي المرجع النهائي ويُعرض الكشف على أساسها. */
+    const decisionType=String(sh.decisionType??sh.adminDecisionType??sh.administrativeDecisionType??'').trim().toLowerCase();
+    const hasAdministrativeDecision=!!(sh.administrativeDecision||sh.adminDecision||sh.isAdministrativeDecision||decisionType||sh.decisionText||sh.administrativeDecisionText);
+    const readMatchScore=(obj,keys)=>{for(const key of keys){const value=obj?.[key];if(value!==undefined&&value!==null&&String(value).trim()!==''){const n=Number(value);if(Number.isFinite(n)&&n>=0)return n;}}return null;};
+    if(hasAdministrativeDecision){
+      const finalHome=readMatchScore(m,['hg','homeScore','homeGoals','scoreHome','goalsHome']);
+      const finalAway=readMatchScore(m,['ag','awayScore','awayGoals','scoreAway','goalsAway']);
+      if(finalHome!==null&&finalAway!==null){
+        if(m.status!=='finished'){m.status='finished';changed=true;}
+        if(m.hg!==finalHome){m.hg=finalHome;changed=true;}
+        if(m.ag!==finalAway){m.ag=finalAway;changed=true;}
+        return;
+      }
+    }
     const hg=aligned.home,ag=aligned.away;
     if(m.status!=='finished'){m.status='finished';changed=true;}
     if(m.hg!==hg){m.hg=hg;changed=true;}
@@ -9897,12 +9912,16 @@ function renderSaved(){
     const homeSc=A(sh.homeScorers),awaySc=A(sh.awayScorers);
     const allSc=(homeSc.length||awaySc.length)?[...homeSc,...awaySc]:A(sh.goalScorers);
     const refereeNames=A(sh.referees).map(id=>{const r=refs().find(x=>S(x.id)===S(id)||S(x.name)===S(id));return r?.name||S(id)}).filter(Boolean);
-    const score=Number(sh.homeScore||0)+' - '+Number(sh.awayScore||0);const shootoutLine=(sh.shootoutHome!==null&&sh.shootoutHome!==undefined&&sh.shootoutAway!==null&&sh.shootoutAway!==undefined)?'<div class="pub-row"><span class="pub-title">⚽ ركلات الترجيح:</span> '+Number(sh.shootoutHome)+' - '+Number(sh.shootoutAway)+' — الفائز: '+esc(tName(sh.shootoutWinnerTeamId||(Number(sh.shootoutHome)>Number(sh.shootoutAway)?sh.homeTeamId:sh.awayTeamId)))+'</div>':'';
+    const isAdminForScore=!!(sh.administrativeDecision||sh.adminDecision||sh.isAdministrativeDecision||sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType||sh.decisionText||sh.administrativeDecisionText);
+    const isBothWithdrawnForScore=sh.bothTeamsWithdrawn===true||String(sh.bothTeamsWithdrawn).toLowerCase()==='true'||S(sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType)==='both_teams_withdrawal'||/انسحاب\s*الفريقين/.test(S(sh.decisionText||sh.administrativeDecisionText));
+    let savedHomeScore=Number(sh.homeScore||0),savedAwayScore=Number(sh.awayScore||0);
+    if(isAdminForScore&&m){const mh=Number(m.hg??m.homeScore??m.homeGoals),ma=Number(m.ag??m.awayScore??m.awayGoals);if(Number.isFinite(mh)&&Number.isFinite(ma)){savedHomeScore=mh;savedAwayScore=ma;}}
+    const score=isBothWithdrawnForScore?'⚖️ قرار إداري — خسارة الفريقين ٣-٠ لكل فريق':savedHomeScore+' - '+savedAwayScore;const shootoutLine=(sh.shootoutHome!==null&&sh.shootoutHome!==undefined&&sh.shootoutAway!==null&&sh.shootoutAway!==undefined)?'<div class="pub-row"><span class="pub-title">⚽ ركلات الترجيح:</span> '+Number(sh.shootoutHome)+' - '+Number(sh.shootoutAway)+' — الفائز: '+esc(tName(sh.shootoutWinnerTeamId||(Number(sh.shootoutHome)>Number(sh.shootoutAway)?sh.homeTeamId:sh.awayTeamId)))+'</div>':'';
      if(sh.administrativeDecision || sh.adminDecision || sh.isAdministrativeDecision || sh.decisionType || sh.adminDecisionType || sh.administrativeDecisionType || sh.decisionText || sh.administrativeDecisionText){
        const decisionTeamId=sh.decisionTeamId||sh.withdrawnTeamId||sh.administrativeTeamId||sh.adminDecisionTeamId||'';
        const decisionTeamName=esc(sh.withdrawnTeamName||sh.decisionTeamName||tName(decisionTeamId)||'الفريق المعني بالقرار');
        const decisionLabel=(S(sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType).toLowerCase()==='disciplinary_loss' || S(sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType)==='خسارة انضباطية')?'خسارة انضباطية':'انسحاب الفريق';
-       const winnerId=Number(sh.homeScore||0)>Number(sh.awayScore||0)?homeRef:(Number(sh.awayScore||0)>Number(sh.homeScore||0)?awayRef:(sh.shootoutWinnerTeamId||''));
+       const winnerId=savedHomeScore>savedAwayScore?homeRef:(savedAwayScore>savedHomeScore?awayRef:(sh.shootoutWinnerTeamId||''));
        const winnerName=esc(tName(winnerId)||'—');
        const decisionActions=canManage()?'<div class="ks-saved-actions"><button class="btn blue" type="button" data-ks-edit="'+esc(sh.matchId)+'">✏️ تعديل القرار الإداري</button><button class="btn danger" type="button" data-ks-delete="'+esc(sh.matchId)+'">🗑️ حذف الكشف</button></div>':'';
        const decisionDetails=typeof window.manarBuildAdministrativeSheetDetails==='function' ? window.manarBuildAdministrativeSheetDetails(sh,m,homeRef,awayRef,h,a) : '<div class="ks-public-summary"><div class="pub-row">⚖️ '+decisionLabel+' — الفريق المعني بالقرار: '+decisionTeamName+' — الفائز: '+winnerName+'</div></div>';
@@ -11653,6 +11672,23 @@ function sheetScore(sheet,match,side){
  // الكشف هو المرجع أولاً، بما في ذلك أسماء الحقول المستخدمة في الإصدارات السابقة.
  const fromSheet=read(sheet);return fromSheet!==null?fromSheet:(read(match)??0);
 }
+function matchFinalScoreForSheetSide(sheet,match,side){
+ const read=(obj,keys)=>{for(const key of keys){const value=obj?.[key];if(value!==undefined&&value!==null&&S(value)!==''){const n=Number(value);if(Number.isFinite(n)&&n>=0)return n;}}return null;};
+ const matchHomeKeys=['hg','homeScore','homeGoals','scoreHome','goalsHome'];
+ const matchAwayKeys=['ag','awayScore','awayGoals','scoreAway','goalsAway'];
+ const sheetHome=firstSheetValue(sheet,['homeTeamId','home_team_id','homeTeam','home','homeId','teamAId','team1Id','homeTeamName','homeName']);
+ const sheetAway=firstSheetValue(sheet,['awayTeamId','away_team_id','awayTeam','away','awayId','teamBId','team2Id','awayTeamName','awayName']);
+ const matchHome=firstSheetValue(match,['homeTeamId','home','homeTeam','homeId','teamAId','team1Id','homeTeamName','homeName']);
+ const matchAway=firstSheetValue(match,['awayTeamId','away','awayTeam','awayId','teamBId','team2Id','awayTeamName','awayName']);
+ const teamKey=value=>{const record=team(value);const raw=record?.id??record?.name??objId(value)??value;return S(raw).normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').toLocaleLowerCase('ar');};
+ let matchSide=side;
+ if(sheetHome&&sheetAway&&matchHome&&matchAway){
+   const same=teamKey(sheetHome)===teamKey(matchHome)&&teamKey(sheetAway)===teamKey(matchAway);
+   const reversed=teamKey(sheetHome)===teamKey(matchAway)&&teamKey(sheetAway)===teamKey(matchHome);
+   if(reversed&&!same)matchSide=side==='home'?'away':'home';
+ }
+ return read(match,matchSide==='home'?matchHomeKeys:matchAwayKeys);
+}
 function objId(v){return v&&typeof v==='object'?S(v.id??v.playerId??v.value):S(v)}
 function objName(v){return v&&typeof v==='object'?S(v.name??v.playerName??v.title):''}
 function player(v){const ps=A(DB().players),id=objId(v),name=objName(v)||S(v);return ps.find(p=>S(p.id)===id)||ps.find(p=>S(p.name)===name)||null}
@@ -11792,8 +11828,18 @@ function renderSheetsDirect(){
     const homeRef=sheetSideRef(sh,m,'home');
     const awayRef=sheetSideRef(sh,m,'away');
     const h=tname(homeRef),a=tname(awayRef);
-    const hg=sheetScore(sh,m,'home');
-    const ag=sheetScore(sh,m,'away');
+    const decisionTypeRaw=S(sh.decisionType??sh.adminDecisionType??sh.administrativeDecisionType??'').toLowerCase();
+    const decisionTextRaw=S(sh.decisionText??sh.administrativeDecisionText??'');
+    const decisionTeamId=S(sh.decisionTeamId??sh.withdrawnTeamId??sh.administrativeTeamId??sh.adminDecisionTeamId??'').toLowerCase();
+    const hasAdministrativeDecision=!!(sh.administrativeDecision||sh.adminDecision||sh.isAdministrativeDecision||decisionTypeRaw||decisionTextRaw);
+    const bothTeamsWithdrawn=sh.bothTeamsWithdrawn===true||String(sh.bothTeamsWithdrawn).toLowerCase()==='true'||decisionTypeRaw==='both_teams_withdrawal'||decisionTypeRaw==='bothteamswithdrawal'||decisionTeamId==='__both_teams__'||/انسحاب\s*الفريقين/.test(decisionTextRaw);
+    const decisionTypeLabel=(decisionTypeRaw==='disciplinary_loss'||decisionTypeRaw==='خسارة انضباطية')?'خسارة انضباطية':((decisionTypeRaw==='withdrawal'||decisionTypeRaw==='انسحاب الفريق')?'انسحاب الفريق':(decisionTextRaw||'قرار إداري'));
+    const decisionTeamIdRaw=sh.decisionTeamId??sh.withdrawnTeamId??sh.administrativeTeamId??sh.adminDecisionTeamId??'';
+    const decisionTeamName=S(sh.withdrawnTeamName||sh.decisionTeamName||(decisionTeamIdRaw?tname(decisionTeamIdRaw):''));
+    const matchFinalHome=hasAdministrativeDecision?matchFinalScoreForSheetSide(sh,m,'home'):null;
+    const matchFinalAway=hasAdministrativeDecision?matchFinalScoreForSheetSide(sh,m,'away'):null;
+    const hg=matchFinalHome!==null?matchFinalHome:sheetScore(sh,m,'home');
+    const ag=matchFinalAway!==null?matchFinalAway:sheetScore(sh,m,'away');
     const homeGoalSource=A(sh.homeScorers).length?sh.homeScorers:(A(sh.homeGoalScorers).length?sh.homeGoalScorers:A(sh.home_goal_scorers));
     const awayGoalSource=A(sh.awayScorers).length?sh.awayScorers:(A(sh.awayGoalScorers).length?sh.awayGoalScorers:A(sh.away_goal_scorers));
     const homeGoals=entries(homeGoalSource);
@@ -11823,11 +11869,6 @@ function renderSheetsDirect(){
     const refereeNames=refereeValues.map(refereeDisplayName).filter(Boolean);
     const refereeItems=refereeNames.length?refereeNames.map((name,i)=>'<span class="pub-referee ks-referee-item"><b class="ks-referee-number">'+(i+1)+'</b><span>⚖️ '+esc(name)+'</span></span>').join(''):'<span class="ks-referees-empty">لم يتم إدخال أسماء الحكام</span>';
     const refereesLine='<div class="pub-line ks-referees-line"><b>⚖️ الحكام:</b><div class="ks-referees-ordered">'+refereeItems+'</div></div>';
-    const decisionTypeRaw=S(sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType||'').toLowerCase();
-    const hasAdministrativeDecision=!!(sh.administrativeDecision||sh.adminDecision||sh.isAdministrativeDecision||decisionTypeRaw||sh.decisionText||sh.administrativeDecisionText);
-    const decisionTypeLabel=(decisionTypeRaw==='disciplinary_loss'||decisionTypeRaw==='خسارة انضباطية')?'خسارة انضباطية':((decisionTypeRaw==='withdrawal'||decisionTypeRaw==='انسحاب الفريق')?'انسحاب الفريق':S(sh.decisionText||sh.administrativeDecisionText||'قرار إداري'));
-    const decisionTeamId=sh.decisionTeamId||sh.withdrawnTeamId||sh.administrativeTeamId||sh.adminDecisionTeamId||'';
-    const decisionTeamName=S(sh.withdrawnTeamName||sh.decisionTeamName||(decisionTeamId?tname(decisionTeamId):''));
     // تحقق من تطابق نتيجة كل جانب مع عدد أهداف مسجليه؛ بعض الكشوفات القديمة حفظت الرقمين بترتيب معكوس.
     let displayHomeScore=hg,displayAwayScore=ag;
     if(!hasAdministrativeDecision&&(homeGoalSource.length||awayGoalSource.length)){
@@ -11842,7 +11883,9 @@ function renderSheetsDirect(){
       if(!storedOrderMatches&&storedOrderReversed){displayHomeScore=ag;displayAwayScore=hg;}
     }
     // تثبيت النتيجة حسب ترتيب المباراة الأصلي: الفريق الأول يميناً والثاني يساراً.
-    const orderedScore='<b class="ks-score-team-order-fixed" dir="ltr" data-ks-score-team-order-fixed="1" aria-label="'+esc('الفريق الأول '+displayHomeScore+'، الفريق الثاني '+displayAwayScore)+'"><span class="ks-score-away" dir="ltr">'+displayAwayScore+'</span><span class="ks-score-separator" aria-hidden="true">–</span><span class="ks-score-home" dir="ltr">'+displayHomeScore+'</span></b>';
+    const orderedScore=bothTeamsWithdrawn
+      ?'<b class="ks-score-team-order-fixed ks-admin-decision-result" dir="rtl" aria-label="قرار إداري: خسارة الفريقين ٣-٠ لكل فريق">⚖️ قرار إداري — خسارة الفريقين ٣-٠ لكل فريق</b>'
+      :'<b class="ks-score-team-order-fixed" dir="ltr" data-ks-score-team-order-fixed="1" aria-label="'+esc('الفريق الأول '+displayHomeScore+'، الفريق الثاني '+displayAwayScore)+'"><span class="ks-score-away" dir="ltr">'+displayAwayScore+'</span><span class="ks-score-separator" aria-hidden="true">–</span><span class="ks-score-home" dir="ltr">'+displayHomeScore+'</span></b>';
     const detailDate=S(m.date||m.matchDate||sh.date||sh.matchDate||'—');
     const detailTime=S(m.time||m.matchTime||sh.time||sh.matchTime||'—');
     const rawSequence=(typeof window.__manarKashofatNumberForMatch==='function')?window.__manarKashofatNumberForMatch(item.id,tid):0;
@@ -12559,10 +12602,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       var scorerNames=goals.length
         ? goals.map(function(id){return esc(playerName(id, rawName(id)));}).join('، ')
         : 'لا توجد';
+      var adminDecision=!!(sh.administrativeDecision||sh.adminDecision||sh.isAdministrativeDecision||sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType||sh.decisionText||sh.administrativeDecisionText);
+      var bothTeamsWithdrawn=sh.bothTeamsWithdrawn===true||String(sh.bothTeamsWithdrawn).toLowerCase()==='true'||String(sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType||'').toLowerCase()==='both_teams_withdrawal'||/انسحاب\s*الفريقين/.test(String(sh.decisionText||sh.administrativeDecisionText||''));
+      var publicHomeScore=Number(sh.homeScore||0),publicAwayScore=Number(sh.awayScore||0);
+      if(adminDecision&&m){
+        var finalHomeRaw=m.hg??m.homeScore??m.homeGoals,finalAwayRaw=m.ag??m.awayScore??m.awayGoals;
+        if(finalHomeRaw!==undefined&&finalHomeRaw!==null&&finalAwayRaw!==undefined&&finalAwayRaw!==null&&String(finalHomeRaw)!==''&&String(finalAwayRaw)!==''){
+          var finalHome=Number(finalHomeRaw),finalAway=Number(finalAwayRaw);
+          if(Number.isFinite(finalHome)&&Number.isFinite(finalAway)){
+            var sheetHomeId=rawId(sh.homeTeamId??sh.home??m.home??m.homeTeamId),sheetAwayId=rawId(sh.awayTeamId??sh.away??m.away??m.awayTeamId);
+            var matchHomeId=rawId(m.home??m.homeTeamId??m.homeTeam),matchAwayId=rawId(m.away??m.awayTeamId??m.awayTeam);
+            if(sheetHomeId&&sheetAwayId&&matchHomeId&&matchAwayId&&sheetHomeId===matchAwayId&&sheetAwayId===matchHomeId){publicHomeScore=finalAway;publicAwayScore=finalHome;}
+            else{publicHomeScore=finalHome;publicAwayScore=finalAway;}
+          }
+        }
+      }
+      var publicResult=bothTeamsWithdrawn?'⚖️ قرار إداري — خسارة الفريقين ٣-٠ لكل فريق':publicHomeScore+' - '+publicAwayScore;
 
       return '<div class="saved-report public-sheet-summary">'+
         '<div class="saved-head"><span class="saved-match">'+esc(home)+
-        ' <span class="saved-score">'+(sh.bothTeamsWithdrawn?'⚖️ قرار إداري — خسارة الفريقين ٣-٠ لكل فريق':Number(sh.homeScore||0)+' - '+Number(sh.awayScore||0))+'</span> '+
+        ' <span class="saved-score">'+publicResult+'</span> '+
         esc(away)+'</span></div>'+
         '<div class="saved-meta"><span>📅 '+esc(m.date||'—')+'</span><span>⏰ '+esc(m.time||'—')+'</span></div>'+
         '<div class="public-summary-details">'+
@@ -16385,7 +16444,20 @@ try { localStorage.setItem('manar_test_data_seed_v1', '1'); } catch (e) {}
     const typeLabel=disciplinary?'خسارة انضباطية':(type==='withdrawal'||type==='انسحاب الفريق'?'انسحاب الفريق':S(sh.decisionText||sh.administrativeDecisionText||'قرار إداري'));
     const decisionTeamId=sh.decisionTeamId??sh.withdrawnTeamId??sh.administrativeTeamId??sh.adminDecisionTeamId??'';
     const decisionTeam=teamName(decisionTeamId,sh.withdrawnTeamName||sh.decisionTeamName||'الفريق المعني بالقرار');
-    const hs=Number(sh.homeScore??0)||0,as=Number(sh.awayScore??0)||0;
+    let hs=Number(sh.homeScore??0)||0,as=Number(sh.awayScore??0)||0;
+    const hasAdministrativeDecision=!!(sh.administrativeDecision||sh.adminDecision||sh.isAdministrativeDecision||sh.decisionType||sh.adminDecisionType||sh.administrativeDecisionType||sh.decisionText||sh.administrativeDecisionText);
+    if(hasAdministrativeDecision){
+      const finalHomeRaw=m.hg??m.homeScore??m.homeGoals,finalAwayRaw=m.ag??m.awayScore??m.awayGoals;
+      if(finalHomeRaw!==undefined&&finalHomeRaw!==null&&finalAwayRaw!==undefined&&finalAwayRaw!==null&&S(finalHomeRaw)!==''&&S(finalAwayRaw)!==''){
+        const finalHome=Number(finalHomeRaw),finalAway=Number(finalAwayRaw);
+        if(Number.isFinite(finalHome)&&Number.isFinite(finalAway)){
+          const sheetHomeId=rawId(homeRef??sh.homeTeamId),sheetAwayId=rawId(awayRef??sh.awayTeamId);
+          const matchHomeId=rawId(m.home??m.homeTeamId??m.homeTeam),matchAwayId=rawId(m.away??m.awayTeamId??m.awayTeam);
+          if(sheetHomeId&&sheetAwayId&&matchHomeId&&matchAwayId&&sheetHomeId===matchAwayId&&sheetAwayId===matchHomeId){hs=finalAway;as=finalHome;}
+          else{hs=finalHome;as=finalAway;}
+        }
+      }
+    }
     const winner=hs>as?home:(as>hs?away:(sh.shootoutWinnerTeamId?teamName(sh.shootoutWinnerTeamId):'—'));
     const homeGoals=A(sh.homeScorers).length?sh.homeScorers:(A(sh.homeGoalScorers).length?sh.homeGoalScorers:A(sh.home_goal_scorers));
     const awayGoals=A(sh.awayScorers).length?sh.awayScorers:(A(sh.awayGoalScorers).length?sh.awayGoalScorers:A(sh.away_goal_scorers));
@@ -26912,3 +26984,14 @@ window.refreshSportsChallenge=refresh;window.openSportsChallengeDirect=openChall
   setTimeout(paint,1800);
 })();
 </script>
+
+<style id="kashofat-admin-decision-score-match-alignment">
+#matchSheetsSection #ksReportsList .ks-matchup-title .ks-admin-decision-result{
+  display:inline-flex!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important;
+  align-items:center!important;justify-content:center!important;padding:6px 8px!important;
+  border:1px solid #f0d48d!important;border-radius:10px!important;background:#fff8e8!important;
+  color:#875b0b!important;font-size:clamp(9px,2.6vw,12px)!important;font-weight:950!important;
+  line-height:1.45!important;text-align:center!important;white-space:normal!important;
+  direction:rtl!important;unicode-bidi:isolate!important;
+}
+</style>
