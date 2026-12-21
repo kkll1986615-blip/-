@@ -8106,7 +8106,9 @@ window.addEventListener('load',function(){document.documentElement.classList.add
   function score(m,sh){
     const hg=Number(sh?.homeScore??sh?.hg??m?.hg??m?.homeGoals??m?.homeScore??0)||0;
     const ag=Number(sh?.awayScore??sh?.ag??m?.ag??m?.awayGoals??m?.awayScore??0)||0;
-    return {hg:Math.max(0,hg),ag:Math.max(0,ag)};
+    const decisionType=S(sh?.decisionType||sh?.adminDecisionType||sh?.administrativeDecisionType).toLowerCase();
+    const bothTeamsWithdrawn=sh?.bothTeamsWithdrawn===true||decisionType==='both_teams_withdrawal';
+    return {hg:Math.max(0,hg),ag:Math.max(0,ag),bothTeamsWithdrawn};
   }
   function relevantSheets(tid){
     const allSheets=sheets();
@@ -8295,8 +8297,10 @@ window.addEventListener('load',function(){document.documentElement.classList.add
       const awayId=m.away||m.awayTeamId||m.teamBId||sh.awayTeamId||sh.awayTeam;
       const isKnockoutMatch=isEliminationFixture(m,sh);
       const h=isKnockoutMatch?null:ensure(homeId),a=isKnockoutMatch?null:ensure(awayId);
-      if(h){h.p++;h.gf+=q.hg;h.ga+=q.ag;}
-      if(a){a.p++;a.gf+=q.ag;a.ga+=q.hg;}
+      /* انسحاب الفريقين بقرار إداري: تُحتسب مباراة وخسارة لكل فريق،
+         ولا تُسجل أهداف لهما، ويُسجل على كل فريق 3 أهداف اعتبارية. */
+      if(h){h.p++;h.gf+=0;h.ga+=q.bothTeamsWithdrawn?3:q.ag; if(!q.bothTeamsWithdrawn)h.gf+=q.hg;}
+      if(a){a.p++;a.gf+=0;a.ga+=q.bothTeamsWithdrawn?3:q.hg; if(!q.bothTeamsWithdrawn)a.gf+=q.ag;}
       totalGoals+=q.hg+q.ag;
       totalPenalties+=Number(sh.penalties??sh.penaltyCount??sh.penaltyKicks??sh.penaltyShots??0)||0;
 
@@ -8318,7 +8322,8 @@ window.addEventListener('load',function(){document.documentElement.classList.add
       ['referee1GuestName','referee2GuestName','referee3GuestName','referee4GuestName','ref1GuestName','ref2GuestName','ref3GuestName','ref4GuestName'].forEach(k=>addUniqueReferee(sh[k]));
 
       if(h&&a){
-        if(q.hg>q.ag){h.w++;h.pts+=3;a.l++;}
+        if(q.bothTeamsWithdrawn){h.l++;a.l++;}
+        else if(q.hg>q.ag){h.w++;h.pts+=3;a.l++;}
         else if(q.hg<q.ag){a.w++;a.pts+=3;h.l++;}
         else{h.d++;a.d++;h.pts++;a.pts++;}
       }
@@ -8476,10 +8481,16 @@ window.addEventListener('load',function(){document.documentElement.classList.add
         const h=rowById.get(homeId),a=rowById.get(awayId);
         if(!h||!a)return;
         const q=score(m,sh);
-        h.p++;a.p++;h.gf+=q.hg;h.ga+=q.ag;a.gf+=q.ag;a.ga+=q.hg;
-        if(q.hg>q.ag){h.w++;h.pts+=3;a.l++;}
-        else if(q.hg<q.ag){a.w++;a.pts+=3;h.l++;}
-        else{h.d++;a.d++;h.pts++;a.pts++;}
+        h.p++;a.p++;
+        if(q.bothTeamsWithdrawn){
+          h.ga+=3;a.ga+=3;
+          h.l++;a.l++;
+        }else{
+          h.gf+=q.hg;h.ga+=q.ag;a.gf+=q.ag;a.ga+=q.hg;
+          if(q.hg>q.ag){h.w++;h.pts+=3;a.l++;}
+          else if(q.hg<q.ag){a.w++;a.pts+=3;h.l++;}
+          else{h.d++;a.d++;h.pts++;a.pts++;}
+        }
         seenReports.add(key);
       });
       return rows;
@@ -8564,7 +8575,7 @@ window.addEventListener('load',function(){document.documentElement.classList.add
             <div class="ko-card-top"><span class="ko-round-title">${round==='النهائي'?'🏆 المباراة النهائية':round==='نصف النهائي'?'🥈 نصف النهائي':'🏆 ربع النهائي'}</span><span class="ko-match-number">مباراة ${i+1}</span></div>
             <div class="ko-card-main">
               <div class="ko-card-team ko-team-home ${homeWon?'ko-winner':''}">${logo(hi)}<span class="ko-team-name">${esc(teamName(hi))}</span>${homeWon?'<span class="ko-winner-label">🏆 الفائز</span>':''}</div>
-              <div class="ko-result"><span class="ko-score-value">${esc(q.ag)} <i>–</i> ${esc(q.hg)}</span><span class="ko-vs">VS</span></div>
+              <div class="ko-result"><span class="ko-score-value">${q.bothTeamsWithdrawn?'قرار إداري — خسارة الفريقين':`${esc(q.ag)} <i>–</i> ${esc(q.hg)}`}</span><span class="ko-vs">VS</span></div>
               <div class="ko-card-team ko-team-away ${awayWon?'ko-winner':''}">${logo(ai)}<span class="ko-team-name">${esc(teamName(ai))}</span>${awayWon?'<span class="ko-winner-label">🏆 الفائز</span>':''}</div>
             </div>
             ${shootout}
