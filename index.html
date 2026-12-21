@@ -5494,7 +5494,7 @@ function modernMatchCardHtml(m,finished=false){
      * خسارة لكل فريق واستقبال 3 أهداف دون نقاط. */
   const score=finished
     ? (bothTeamsWithdrawn
-        ? `<span class="modern-match-home-score" dir="ltr">3</span><i aria-hidden="true">–</i><span class="modern-match-away-score" dir="ltr">0</span>`
+        ? ''
         : `<span class="modern-match-home-score" dir="ltr">${Number(homeGoals)||0}</span><i aria-hidden="true">–</i><span class="modern-match-away-score" dir="ltr">${Number(awayGoals)||0}</span>`)
     : 'VS';
   return `<article class="upcoming-match modern-match-card">
@@ -5502,7 +5502,7 @@ function modernMatchCardHtml(m,finished=false){
     <div class="modern-match-main">
       <div class="modern-match-teams ${finished?'finished-match-order':''}">
         <div class="modern-match-team"><div class="modern-match-logo">${homeLogo}</div><div class="modern-match-team-name">${esc(teamName(m.home))}</div></div>
-        <div class="modern-match-score ${finished?'':'upcoming'}"><div class="modern-match-score-value ${finished?'finished-score-value':''}">${score}</div><small>${finished?'النتيجة':'الوقت'}</small>${finished&&bothTeamsWithdrawn?'<span class="modern-match-admin-decision">⚖️ قرار إداري — خسارة الفريقين (3-0 لكل فريق)</span>':''}</div>
+        <div class="modern-match-score ${finished?'':'upcoming'}">${finished&&bothTeamsWithdrawn?'<span class="modern-match-admin-decision">⚖️ قرار إداري — خسارة الفريقين ٣-٠ لكل فريق</span>':`<div class="modern-match-score-value ${finished?'finished-score-value':''}">${score}</div><small>${finished?'النتيجة':'الوقت'}</small>`}</div>
         <div class="modern-match-team"><div class="modern-match-logo">${awayLogo}</div><div class="modern-match-team-name">${esc(teamName(m.away))}</div></div>
       </div>
       <div class="modern-match-meta">
@@ -8584,7 +8584,7 @@ window.addEventListener('load',function(){document.documentElement.classList.add
             <div class="ko-card-top"><span class="ko-round-title">${round==='النهائي'?'🏆 المباراة النهائية':round==='نصف النهائي'?'🥈 نصف النهائي':'🏆 ربع النهائي'}</span><span class="ko-match-number">مباراة ${i+1}</span></div>
             <div class="ko-card-main">
               <div class="ko-card-team ko-team-home ${homeWon?'ko-winner':''}">${logo(hi)}<span class="ko-team-name">${esc(teamName(hi))}</span>${homeWon?'<span class="ko-winner-label">🏆 الفائز</span>':''}</div>
-              <div class="ko-result"><span class="ko-score-value">${q.bothTeamsWithdrawn?'3 <i>–</i> 0':`${esc(q.ag)} <i>–</i> ${esc(q.hg)}`}</span>${q.bothTeamsWithdrawn?'<span class="modern-match-admin-decision">⚖️ قرار إداري — خسارة الفريقين (3-0 لكل فريق)</span>':''}<span class="ko-vs">VS</span></div>
+              <div class="ko-result">${q.bothTeamsWithdrawn?'<span class="modern-match-admin-decision">⚖️ قرار إداري — خسارة الفريقين ٣-٠ لكل فريق</span>':`<span class="ko-score-value">${esc(q.ag)} <i>–</i> ${esc(q.hg)}</span><span class="ko-vs">VS</span>`}</div>
               <div class="ko-card-team ko-team-away ${awayWon?'ko-winner':''}">${logo(ai)}<span class="ko-team-name">${esc(teamName(ai))}</span>${awayWon?'<span class="ko-winner-label">🏆 الفائز</span>':''}</div>
             </div>
             ${shootout}
@@ -12562,7 +12562,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
       return '<div class="saved-report public-sheet-summary">'+
         '<div class="saved-head"><span class="saved-match">'+esc(home)+
-        ' <span class="saved-score">'+Number(sh.homeScore||0)+' - '+Number(sh.awayScore||0)+'</span> '+
+        ' <span class="saved-score">'+(sh.bothTeamsWithdrawn?'⚖️ قرار إداري — خسارة الفريقين ٣-٠ لكل فريق':Number(sh.homeScore||0)+' - '+Number(sh.awayScore||0))+'</span> '+
         esc(away)+'</span></div>'+
         '<div class="saved-meta"><span>📅 '+esc(m.date||'—')+'</span><span>⏰ '+esc(m.time||'—')+'</span></div>'+
         '<div class="public-summary-details">'+
