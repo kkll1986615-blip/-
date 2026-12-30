@@ -2517,7 +2517,31 @@ function auditCompareAndRecord(beforeObj,afterObj){
     const am=new Map(after.map(x=>[String(x.id),x]));
     for(const [id,x] of am){if(!bm.has(id)){auditAdd('إضافة',type,`تمت إضافة ${auditName(type,x)||'سجل جديد'}.`);}}
     for(const [id,x] of bm){if(!am.has(id)){auditAdd('حذف',type,`تم حذف ${auditName(type,x)||'سجل'}.`);}}
-    for(const [id,x] of am){if(bm.has(id)&&JSON.stringify(bm.get(id))!==JSON.stringify(x)){auditAdd('تعديل',type,`تم تعديل بيانات ${auditName(type,x)||'السجل'}.`);}}
+    for(const [id,x] of am){
+      if(bm.has(id)&&JSON.stringify(bm.get(id))!==JSON.stringify(x)){
+        const oldItem=bm.get(id)||{};
+        const fieldLabels={
+          name:'الاسم',title:'العنوان',logo:'الشعار',image:'الصورة',photo:'الصورة',
+          president:'رئيس الفريق',coach:'المدرب',group:'المجموعة',tournamentId:'البطولة',
+          season:'الموسم',category:'الفئة',ageGroup:'الفئة العمرية',system:'نظام البطولة',
+          startDate:'تاريخ البداية',endDate:'تاريخ النهاية',champion:'البطل',runnerUp:'الوصيف',
+          topScorer:'الهداف',home:'الفريق الأول',away:'الفريق الثاني',homeGoals:'أهداف الفريق الأول',
+          awayGoals:'أهداف الفريق الثاني',date:'التاريخ',time:'الوقت',stadium:'الملعب',
+          status:'حالة المباراة',type:'نوع المباراة',cards:'البطاقات',goals:'الأهداف',
+          referees:'الحكام',supervisor:'المشرف',keeperHome:'حارس الفريق الأول',
+          keeperAway:'حارس الفريق الثاني',bestPlayer:'أفضل لاعب',penalties:'ركلات الجزاء',
+          suspendedMatches:'عدد مباريات الإيقاف',reason:'سبب العقوبة',notes:'الملاحظات'
+        };
+        const changed=Object.keys({...oldItem,...x}).filter(k=>{
+          if(k==='id'||k==='updatedAt'||k==='createdAt')return false;
+          return JSON.stringify(oldItem[k])!==JSON.stringify(x[k]);
+        });
+        const changedText=changed.length
+          ?changed.map(k=>fieldLabels[k]||k).join('، ')
+          :'تفاصيل السجل';
+        auditAdd('تعديل',type,`تم تعديل ${auditName(type,x)||'السجل'}؛ الحقول التي تغيرت: ${changedText}.`);
+      }
+    }
   }
 }
 function renderAuditLog(){
@@ -2586,7 +2610,17 @@ window.auditAdd=auditAdd;
         if(!window.__manarAuditRecentWrites) window.__manarAuditRecentWrites={};
         if(window.__manarAuditRecentWrites[signature]!==now){
           window.__manarAuditRecentWrites[signature]=now;
-          auditAdd('حفظ بيانات',section,`تم حفظ بيانات الوحدة (${k}) في التخزين المحلي.`);
+          let operation='تحديث بيانات';
+          let detailName='';
+          try{
+            const parsed=JSON.parse(String(value));
+            if(Array.isArray(parsed))detailName=`تم تحديث قائمة تضم ${parsed.length} سجلًا`;
+            else if(parsed&&typeof parsed==='object'){
+              const count=Object.values(parsed).filter(v=>Array.isArray(v)).reduce((n,v)=>n+v.length,0);
+              detailName=count?`تم تحديث بيانات الوحدة، وتتضمن ${count} عنصرًا ضمن القوائم`:'تم تحديث إعدادات الوحدة';
+            }else detailName='تم تحديث قيمة إعداد';
+          }catch(e){detailName='تم تحديث محتوى الوحدة';}
+          auditAdd(operation,section,`${detailName} (مفتاح التخزين: ${k}).`);
         }
       }
     }catch(e){console.warn('Audit storage coverage skipped:',e)}
@@ -27115,7 +27149,7 @@ html[data-manar-theme] #manarThemePanel{
 #manarThemePanel .mt-status{display:block;min-height:18px;margin-top:10px;color:#60736b;font-size:11px;font-weight:700}
 #manarThemePanel .mt-reset{width:100%;min-height:39px;margin-top:8px;border:1px solid #d7e2dc;border-radius:10px;background:#f6f8f7;color:#34483f;font:800 12px Tahoma,Arial,sans-serif;cursor:pointer}
 body.challenge-focus-mode #manarThemeWidget{display:none!important}
-@media(max-width:900px){#manarThemeWidget{right:215px;bottom:18px}}
+@media(max-width:900px){#manarThemeWidget{right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:700px){#manarThemeWidget{right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px))}#manarThemeButton{min-height:44px;padding:9px 13px;font-size:12px}#manarThemePanel{bottom:56px}}
 @media(prefers-reduced-motion:reduce){#manarThemePanel .mt-choice{transition:none}}
 </style>
@@ -27150,7 +27184,7 @@ body.challenge-focus-mode #manarThemeWidget{display:none!important}
     });
   }
   function buildWidget(){
-    if(!$('nav')||$('manarThemeWidget'))return;
+    if(!document.body||$('manarThemeWidget'))return;
     const widget=document.createElement('div');
     widget.id='manarThemeWidget';
     widget.innerHTML=`
